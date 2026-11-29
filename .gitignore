@@ -31,5 +31,7 @@ Thumbs.db
 .idea/
 internal/
 
-# Pasta de trabalho local do servidor MCP
-workspace/
+# Pasta de trabalho local do servidor MCP (versionando apenas o código-fonte do complemento NVDAStudio)
+workspace/*
+!workspace/NVDAStudio/
+workspace/NVDAStudio/globalPlugins/NVDAStudio/lib/

@@ -45,3 +45,9 @@ python -m pytest -q
 ```
 
 Regras de trabalho em [CLAUDE.md](CLAUDE.md).
+
+## Complemento NVDA (`workspace/NVDAStudio/`)
+
+O código-fonte do complemento **NVDA Studio** fica em [workspace/NVDAStudio/](workspace/NVDAStudio/) (empacotando `src/nvdastudio_mcp` dentro de `lib/` ao gerar o `.nvda-addon`).
+
+Licença: **GNU General Public License v2 (GPL v2)** — veja [LICENSE](LICENSE).

@@ -1,6 +1,7 @@
 # nvda_docs_cache/ e copia de referencia do codigo-fonte REAL do NVDA e do
 # AddonTemplate, lida como texto puro (nunca importada nem executada).
 extend-exclude = ["src/nvdastudio_mcp/nvda_docs_cache"]
+builtins = ["_", "ngettext", "pgettext", "npgettext"]
 
 [lint]
 select = ["E", "F", "W", "B", "UP"]

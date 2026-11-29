@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>NVDA Studio</title></head>
+<body>
+<h1>NVDA Studio</h1>
+<p>Dedicated NVDA add-on workspace inside NVDA using the bundled NVDAStudio MCP with automatic model, reasoning effort, and on-demand web search routing in the background.</p>
+<h2>Requirements</h2>
+<ul>
+<li><strong>NVDA</strong> 2026.1.1 or later (tested up to 2026.3.1).</li>
+<li><strong>Python 3.11+</strong> installed on Windows to run the background MCP server (NVDA's internal Python runtime is not used for the MCP server; if the <code>mcp</code> package is missing, it is installed automatically via <code>pip install --user</code>).</li>
+<li>An active <strong>Claude</strong>, <strong>Codex (ChatGPT)</strong>, or <strong>Ollama Cloud</strong> account (authenticated in your browser).</li>
+<li><strong>Docker Desktop</strong> (optional): used to run isolated add-on load, resilience, and test sandboxing.</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Press <strong>NVDA+Alt+N</strong> (or open <strong>NVDA Menu &gt; Tools &gt; NVDA Studio</strong>).</li>
+<li>Select your provider: <strong>Claude</strong>, <strong>Codex</strong>, or <strong>Ollama Cloud</strong> (browser sign-in, cloud models only, no API keys).</li>
+<li>If the selected CLI is not installed, activate <strong>Install now</strong> to install it and add it to your Windows User PATH.</li>
+<li>If it is installed but not signed in, activate <strong>Connect account</strong> to authenticate in your browser.</li>
+<li>Once connected, use <strong>Attach</strong> (right before <strong>Send</strong>) to attach an existing <code>.nvda-addon</code> package or <code>manifest.ini</code> folder for examination. When NVDA Studio asks a clarifying question with choices, selectable option buttons appear so you can choose one and press <strong>Send</strong>.</li>
+</ol>
+<h2>Security &amp; External Installers</h2>
+<p>Activating <strong>Install now</strong> always displays a confirmation dialog explaining the exact official installer (for Claude Code, Codex CLI, or Ollama) before downloading or executing anything or updating your Windows User PATH. Nothing is installed without your explicit confirmation.</p>
+<h2>Scope</h2>
+<p>NVDA Studio is exclusively dedicated to NVDA add-on development, inspection, testing, accessibility review, and packaging; unrelated requests are declined.</p>
+<h2>Optional Settings</h2>
+<p>In <strong>NVDA Preferences &gt; Settings &gt; NVDA Studio</strong>, you can configure custom paths for Python, the MCP source folder, and the add-ons workspace, and enable <strong>Enable subagent review for large add-ons</strong> so Claude or Codex may call an isolated reviewer subagent for code and accessibility checks on large add-ons before packaging (disabled by default).</p>
+<h2>Commands and Keys</h2>
+<ul>
+<li><strong>NVDA+Alt+N</strong>: Opens NVDA Studio.</li>
+<li><strong>Enter</strong> (in the prompt box): Sends the request.</li>
+<li><strong>Shift+Enter</strong> (in the prompt box): Inserts a new line.</li>
+</ul>
+<h2>License &amp; Source Code</h2>
+<p>This add-on is free software licensed under the <strong>GNU General Public License version 2 (GPL v2)</strong>. See <code>COPYING.txt</code> included with the add-on or visit the source repository at <a href="https://github.com/Blindex09/nvdastudio">https://github.com/Blindex09/nvdastudio</a>.</p>
+</body>
+</html>

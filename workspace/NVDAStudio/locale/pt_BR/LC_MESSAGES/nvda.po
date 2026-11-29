@@ -1,0 +1,334 @@
+# Brazilian Portuguese translation for NVDA Studio.
+# Copyright (C) 2026 Felipe Garcia
+# This file is distributed under the same license as the NVDAStudio package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: NVDAStudio 0.3.0\n"
+"Report-Msgid-Bugs-To: olivencia09@gmail.com\n"
+"POT-Creation-Date: 2026-11-28 20:25-0300\n"
+"PO-Revision-Date: 2026-11-28 20:25-0300\n"
+"Last-Translator: Felipe Garcia <olivencia09@gmail.com>\n"
+"Language-Team: Brazilian Portuguese\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "NVDA Studio"
+msgstr "NVDA Studio"
+
+msgid "Opens NVDA Studio"
+msgstr "Abre o NVDA Studio"
+
+msgid "&NVDA Studio\tNVDA+Alt+N"
+msgstr "&NVDA Studio\tNVDA+Alt+N"
+
+msgid "Opens NVDA Studio to create and manage NVDA add-ons"
+msgstr "Abre o NVDA Studio para criar e gerenciar complementos do NVDA"
+
+msgid "Claude (Claude subscription)"
+msgstr "Claude (assinatura Claude)"
+
+msgid "Codex (ChatGPT subscription)"
+msgstr "Codex (assinatura ChatGPT)"
+
+msgid "Ollama Cloud (Ollama account)"
+msgstr "Ollama Cloud (conta Ollama)"
+
+msgid "&Refresh status"
+msgstr "&Atualizar status"
+
+msgid "&Clear attachments"
+msgstr "&Limpar anexos"
+
+msgid "Select NVDA add-on (.nvda-addon or manifest.ini)"
+msgstr "Selecionar complemento do NVDA (.nvda-addon ou manifest.ini)"
+
+msgid "NVDA add-ons (*.nvda-addon;manifest.ini)|*.nvda-addon;manifest.ini|All files (*.*)|*.*"
+msgstr "Complementos do NVDA (*.nvda-addon;manifest.ini)|*.nvda-addon;manifest.ini|Todos os arquivos (*.*)|*.*"
+
+msgid "Staging attachment in workspace..."
+msgstr "Preparando anexo no workspace..."
+
+msgid "Attachments cleared."
+msgstr "Anexos removidos."
+
+msgid "NVDAStudio is processing your request in the background..."
+msgstr "NVDAStudio processando seu pedido em segundo plano..."
+
+msgid "New session started."
+msgstr "Nova sessão iniciada."
+
+msgid "Default provider:"
+msgstr "Provedor padrão:"
+
+msgid "Python executable (empty = automatic):"
+msgstr "Executável Python (vazio = automático):"
+
+msgid "NVDAStudio src folder (empty = automatic):"
+msgstr "Pasta src do NVDAStudio (vazio = automático):"
+
+msgid "Add-ons workspace folder (empty = automatic):"
+msgstr "Pasta workspace dos addons (vazio = automático):"
+
+msgid "&Enable subagent review for large add-ons"
+msgstr "&Ativar revisão por subagente em complementos grandes"
+
+msgid "Select AI provider (Claude, Codex, or Ollama Cloud)"
+msgstr "Selecionar provedor de IA (Claude, Codex ou Ollama Cloud)"
+
+msgid "Refresh installation and sign-in status"
+msgstr "Atualizar status de instalação e login"
+
+msgid "Install selected provider and add to PATH"
+msgstr "Instalar provedor selecionado e configurar no PATH"
+
+msgid "Connect selected provider account in browser"
+msgstr "Conectar conta do provedor selecionado no navegador"
+
+msgid "NVDA Studio session history"
+msgstr "Histórico da sessão do NVDA Studio"
+
+msgid "Type your request. Press Enter to send or Shift+Enter for a new line"
+msgstr "Digite seu pedido. Pressione Enter para enviar ou Shift+Enter para nova linha"
+
+msgid "Remove attached add-ons"
+msgstr "Remover complementos anexados"
+
+msgid "Attach add-on (.nvda-addon or folder) to inspect"
+msgstr "Anexar complemento (.nvda-addon ou pasta) para examinar"
+
+msgid "Send request to background agent"
+msgstr "Enviar pedido para o agente em segundo plano"
+
+msgid "Cancel operation in progress"
+msgstr "Cancelar operação em andamento"
+
+msgid "Start a new conversation session"
+msgstr "Iniciar nova sessão de conversa"
+
+msgid "Close NVDA Studio window"
+msgstr "Fechar janela do NVDA Studio"
+
+msgid "Choose an option:"
+msgstr "Escolha uma opção:"
+
+msgid "Selection cleared."
+msgstr "Seleção removida."
+
+msgid "Installation cancelled."
+msgstr "Instalação cancelada."
+
+msgid "Examine the attached add-on."
+msgstr "Examine o complemento anexado."
+
+msgid "You"
+msgstr "Você"
+
+msgid "Cancelling operation in progress..."
+msgstr "Cancelando operação em andamento..."
+
+msgid "Default NVDA Studio provider"
+msgstr "Provedor padrão do NVDA Studio"
+
+msgid "Path to Python executable for running the MCP server"
+msgstr "Caminho do executável Python para rodar o servidor MCP"
+
+msgid "Path to the NVDAStudio MCP src folder"
+msgstr "Caminho da pasta src do projeto NVDAStudio"
+
+msgid "Path to the workspace folder where add-ons are created"
+msgstr "Caminho da pasta workspace onde os addons são criados"
+
+msgid "Enable subagent review for large add-ons"
+msgstr "Ativar revisão por subagente em complementos grandes"
+
+msgid "Provider:"
+msgstr "Provedor:"
+
+msgid "Checking selected provider..."
+msgstr "Verificando provedor selecionado..."
+
+msgid "&Install now"
+msgstr "&Instalar agora"
+
+msgid "&Connect account"
+msgstr "&Conectar conta"
+
+msgid "Session history:"
+msgstr "Histórico da sessão:"
+
+msgid "Your request (Enter sends, Shift+Enter new line):"
+msgstr "Seu pedido (Enter envia, Shift+Enter nova linha):"
+
+msgid "&Attach"
+msgstr "&Anexar"
+
+msgid "&Send"
+msgstr "&Enviar"
+
+msgid "&Cancel"
+msgstr "&Cancelar"
+
+msgid "&New session"
+msgstr "&Nova sessão"
+
+msgid "&Close"
+msgstr "&Fechar"
+
+msgid "This will install the official {name} CLI (@openai/codex via npm, or https://chatgpt.com/codex/install.ps1) and add its folder to your Windows User PATH.\n\nDo you want to continue?"
+msgstr "Isso vai instalar a CLI oficial do {name} (@openai/codex via npm, ou https://chatgpt.com/codex/install.ps1) e adicionar a pasta dela ao PATH do seu usuário no Windows.\n\nDeseja continuar?"
+
+msgid "{name} connected{account}. NVDA Studio ready."
+msgstr "{name} conectado{account}. NVDA Studio pronto."
+
+msgid "Confirm {name} installation"
+msgstr "Confirmar instalação do {name}"
+
+msgid "Installing {name} and adding it to PATH. Please wait..."
+msgstr "Instalando {name} e adicionando ao PATH. Aguarde..."
+
+msgid "Opening {name} sign-in in your browser. Complete login to unlock the session..."
+msgstr "Abrindo autenticação do {name} no navegador. Conclua o login para liberar a sessão..."
+
+msgid "Type a request, choose an option, or attach an add-on before sending."
+msgstr "Digite um pedido, escolha uma opção ou anexe um complemento antes de enviar."
+
+msgid "NVDAStudio"
+msgstr "NVDAStudio"
+
+msgid "Choose one of the available options and press Send."
+msgstr "Escolha uma das opções disponíveis e pressione Enviar."
+
+msgid "Error"
+msgstr "Erro"
+
+msgid "This will download and run the official {name} installer (https://claude.ai/install.ps1) and add its folder to your Windows User PATH.\n\nDo you want to continue?"
+msgstr "Isso vai baixar e executar o instalador oficial do {name} (https://claude.ai/install.ps1) e adicionar a pasta dele ao PATH do seu usuário no Windows.\n\nDeseja continuar?"
+
+msgid "This will download and run the official {name} installer (https://ollama.com/install.ps1), install an auxiliary agent CLI (Claude Code) if needed, and update your Windows User PATH.\n\nDo you want to continue?"
+msgstr "Isso vai baixar e executar o instalador oficial do {name} (https://ollama.com/install.ps1), instalar uma CLI auxiliar de agente (Claude Code) se necessário e atualizar o PATH do seu usuário no Windows.\n\nDeseja continuar?"
+
+msgid "Question: {question}"
+msgstr "Pergunta: {question}"
+
+msgid "Selected option: {option}. Press Send to confirm or type additional details."
+msgstr "Opção selecionada: {option}. Pressione Enviar para confirmar ou digite um complemento."
+
+msgid "Checking whether {name} is installed and signed in..."
+msgstr "Verificando se o {name} está instalado e conectado..."
+
+msgid "{name} is not installed. Press Install now to download and add it to PATH."
+msgstr "{name} não está instalado. Pressione Instalar agora para baixar e colocar no PATH."
+
+msgid "{name} found, but you are not signed in yet. Press Connect account to sign in."
+msgstr "{name} encontrado, mas você ainda não está conectado. Pressione Conectar conta para fazer login."
+
+msgid "Add-on attached: {name}. Type your request and press Enter to send."
+msgstr "Complemento anexado: {name}. Escreva seu pedido e pressione Enter para enviar."
+
+msgid "[Attachments: {names}]\n{text}"
+msgstr "[Anexos: {names}]\n{text}"
+
+msgid "NVDAStudio asked a question. Choose an option and press Send."
+msgstr "NVDAStudio fez uma pergunta. Escolha uma opção e pressione Enviar."
+
+msgid "NVDAStudio replied. Session ready."
+msgstr "NVDAStudio respondeu. Sessão pronta."
+
+msgid "Option {index}: {option}"
+msgstr "Opção {index}: {option}"
+
+msgid "{name} installed and configured in PATH."
+msgstr "{name} instalado e configurado no PATH."
+
+msgid "{name} account connected successfully."
+msgstr "Conta do {name} conectada com sucesso."
+
+msgid "Attached: {names}"
+msgstr "Anexados: {names}"
+
+msgid "Could not complete the {label} installation. Check your internet connection and try again."
+msgstr "Não foi possível concluir a instalação do {label}. Verifique sua conexão com a internet e tente novamente."
+
+msgid "Could not complete sign-in for {label}. Try clicking Connect account again."
+msgstr "Não foi possível concluir o login no {label}. Tente clicar em Conectar conta novamente."
+
+msgid "Could not attach the selected add-on. Check that the file exists and try again."
+msgstr "Não foi possível anexar o complemento selecionado. Verifique se o arquivo existe e tente novamente."
+
+msgid "Could not check the status of {label} right now."
+msgstr "Não foi possível verificar o status do {label} neste momento."
+
+msgid "Could not complete your request with {label}. Please try again shortly."
+msgstr "Não foi possível concluir o pedido com o {label}. Tente novamente em instantes."
+
+msgid "agent"
+msgstr "agente"
+
+msgid "Operation cancelled."
+msgstr "Operação cancelada."
+
+msgid "Your current Claude account does not have subscription access to Claude Code. Use an account with a Pro or Max plan, an Anthropic Console API key, or switch the provider to Codex in NVDA Studio."
+msgstr "A sua conta atual do Claude não tem acesso ao Claude Code por assinatura. Use uma conta com plano Pro ou Max, uma chave de API do Anthropic Console, ou troque o provedor para Codex no NVDA Studio."
+
+msgid "Could not start or connect to the background Ollama Cloud service. Please try again shortly."
+msgstr "Não foi possível iniciar ou conectar ao serviço em segundo plano do Ollama Cloud. Tente novamente em instantes."
+
+msgid "Could not find Python required to start the internal NVDA Studio server. Check the Python path in NVDA Preferences, Settings, NVDA Studio."
+msgstr "Não foi possível encontrar o Python necessário para iniciar o servidor interno do NVDA Studio. Verifique o caminho do Python em Preferências do NVDA, Configurações, NVDA Studio."
+
+msgid "An internal error occurred while starting the NVDA Studio server or loading Python dependencies. Check Python in NVDA Preferences, Settings, NVDA Studio, and try again."
+msgstr "Ocorreu um erro interno ao iniciar o servidor do NVDA Studio ou carregar as dependências do Python. Verifique o Python em Preferências do NVDA, Configurações, NVDA Studio, e tente novamente."
+
+msgid "Windows blocked access to a required file or folder. Check the permissions of your workspace folder in NVDA Studio settings."
+msgstr "O Windows bloqueou o acesso a um arquivo ou pasta necessária. Verifique as permissões da pasta workspace nas configurações do NVDA Studio."
+
+msgid "Could not attach the selected add-on. Check that the file is valid and accessible."
+msgstr "Não foi possível anexar o complemento selecionado. Verifique se o arquivo é válido e está acessível."
+
+msgid "The selected file was not found. Check that it still exists and try attaching it again."
+msgstr "O arquivo selecionado não foi encontrado. Verifique se ele ainda existe e tente anexar novamente."
+
+msgid "The selected file was not found."
+msgstr "Arquivo não encontrado."
+
+msgid "The selected .nvda-addon file is not a valid ZIP package."
+msgstr "O arquivo .nvda-addon selecionado não é um pacote ZIP válido."
+
+msgid "Select a .nvda-addon file or the manifest.ini of an add-on folder."
+msgstr "Selecione um arquivo .nvda-addon ou o manifest.ini de uma pasta de complemento."
+
+msgid "{friendly_message}\nTechnical detail: {detail}"
+msgstr "{friendly_message}\nDetalhe técnico: {detail}"
+
+msgid "Your {label} account usage limit or credits have been reached. Wait for renewal, check your plan, or switch providers in NVDA Studio."
+msgstr "O limite de uso ou os créditos da sua conta do {label} foram atingidos. Aguarde a renovação, verifique seu plano ou troque de provedor no NVDA Studio."
+
+msgid "The {label} service is temporarily overloaded or reached its requests-per-minute limit. Please wait a moment and try again."
+msgstr "O serviço do {label} está temporariamente sobrecarregado ou atingiu o limite de requisições por minuto. Aguarde alguns instantes e tente novamente."
+
+msgid "Your {label} authentication has expired or was rejected. Click Connect account to sign in again, or switch providers in NVDA Studio."
+msgstr "A autenticação do {label} expirou ou foi recusada. Clique em Conectar conta para fazer login novamente ou troque de provedor no NVDA Studio."
+
+msgid "The current conversation has grown too long for {label}. Click New session to clear the history and try again."
+msgstr "A conversa atual ficou longa demais para o {label}. Clique em Nova sessão para limpar o histórico e tente novamente."
+
+msgid "The configured model in {label} is currently unavailable for your account."
+msgstr "O modelo configurado no {label} não está disponível para a sua conta no momento."
+
+msgid "The {label} servers are temporarily unavailable. Please wait a moment and try again."
+msgstr "Os servidores do {label} estão temporariamente indisponíveis. Aguarde um pouco e tente novamente."
+
+msgid "Could not connect to the internet or the {label} server. Check your network connection and try again."
+msgstr "Não foi possível conectar à internet ou ao servidor do {label}. Verifique sua conexão de rede e tente novamente."
+
+msgid "The request timed out before {label} finished responding. Try again or break your request into smaller steps."
+msgstr "O tempo de espera esgotou antes que o {label} terminasse a resposta. Tente novamente ou divida o pedido em etapas menores."
+
+msgid "The {label} CLI application was not found on this computer. Use the Install now button to install and configure it automatically."
+msgstr "O aplicativo do {label} não foi encontrado no computador. Use o botão Instalar agora para instalar e configurar automaticamente."
+
+msgid "Could not complete your request with {label} due to an API or system error. Check the session history for technical details or try again."
+msgstr "Não foi possível concluir o pedido com o {label} devido a um erro da API ou do sistema. Consulte o histórico para detalhes técnicos ou tente novamente."

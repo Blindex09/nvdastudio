@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><title>NVDA Studio</title></head>
+<body>
+<h1>NVDA Studio</h1>
+<p>Interface acessível exclusiva para criar, examinar, corrigir, testar e empacotar complementos do NVDA usando o MCP NVDAStudio, roteamento automático de modelos e ferramentas de pesquisa em segundo plano.</p>
+<h2>Requisitos</h2>
+<ul>
+<li><strong>NVDA</strong> 2026.1.1 ou superior (testado até 2026.3.1).</li>
+<li><strong>Python 3.11+</strong> instalado no Windows para executar o servidor MCP em segundo plano (o Python interno do NVDA não é usado para isso; caso o pacote <code>mcp</code> não esteja instalado, ele é instalado automaticamente via <code>pip install --user</code>).</li>
+<li>Uma conta ativa no <strong>Claude</strong>, <strong>Codex (ChatGPT)</strong> ou <strong>Ollama Cloud</strong> (autenticada pelo navegador).</li>
+<li><strong>Docker Desktop</strong> (opcional): usado para executar os testes isolados de carregamento, resiliência e suíte do complemento.</li>
+</ul>
+<h2>Como funciona</h2>
+<ol>
+<li>Pressione <strong>NVDA+Alt+N</strong> (ou acesse <strong>Menu NVDA &gt; Ferramentas &gt; NVDA Studio</strong>).</li>
+<li>Escolha o provedor desejado: <strong>Claude</strong>, <strong>Codex</strong> ou <strong>Ollama Cloud</strong> (todos conectados por login na conta pelo navegador, sem chaves de API).</li>
+<li>Se o CLI escolhido não estiver instalado, o complemento oferece o botão <strong>Instalar agora</strong>.</li>
+<li>Se já estiver instalado mas desconectado, oferece o botão <strong>Conectar conta</strong> para autenticar no navegador.</li>
+<li>Na sessão pronta, use o botão <strong>Anexar</strong> (logo antes de <strong>Enviar</strong>) para anexar um pacote <code>.nvda-addon</code> ou o <code>manifest.ini</code> de uma pasta de complemento já pronto para análise. Quando o assistente fizer uma pergunta essencial com escolhas, botões selecionáveis aparecem na janela para você marcar uma opção e pressionar <strong>Enviar</strong>.</li>
+</ol>
+<h2>Segurança e Instaladores Externos</h2>
+<p>Ao clicar em <strong>Instalar agora</strong>, o NVDA Studio sempre exibe um diálogo de confirmação informando qual instalador oficial (Claude Code, Codex CLI ou Ollama) será baixado e executado e que a pasta será adicionada ao PATH do usuário no Windows. Nada é instalado sem a sua confirmação explícita.</p>
+<h2>Escopo exclusivo</h2>
+<p>O NVDA Studio atende exclusivamente tarefas ligadas a complementos do NVDA e ao MCP NVDAStudio (incluindo planejamento e pesquisa na web para esse fim). Pedidos fora desse tema são recusados.</p>
+<h2>Configurações opcionais</h2>
+<p>Em <strong>Preferências do NVDA &gt; Configurações &gt; NVDA Studio</strong>, você pode definir caminhos personalizados para o Python, a pasta src do MCP e a pasta workspace dos complementos, além de habilitar <strong>Ativar revisão por subagente em complementos grandes</strong> para permitir que Claude ou Codex chame um segundo agente isolado de revisão de código e acessibilidade antes de empacotar (desativado por padrão).</p>
+<h2>Atalhos</h2>
+<ul>
+<li><strong>NVDA+Alt+N</strong>: Abre o NVDA Studio.</li>
+<li><strong>Enter</strong> (no campo de pedido): Envia o pedido.</li>
+<li><strong>Shift+Enter</strong> (no campo de pedido): Insere uma nova linha.</li>
+</ul>
+<h2>Licença e Código-fonte</h2>
+<p>Este complemento é software livre licenciado sob a <strong>GNU General Public License versão 2 (GPL v2)</strong>. Consulte o arquivo <code>COPYING.txt</code> incluído no pacote ou acesse o código-fonte em <a href="https://github.com/Blindex09/nvdastudio">https://github.com/Blindex09/nvdastudio</a>.</p>
+</body>
+</html>
