@@ -1434,6 +1434,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 2. CORRECT BACKGROUND THREAD (ARCH-002):
 Every operation > 1 second MUST run in a threading.Thread with wx.CallAfter for the UI.
 NEVER: requests.get() or file.read() on the main thread (it freezes all of NVDA).
+If spawning external Python or CLI subprocesses from an NVDA add-on, NEVER inherit NVDA's working directory (e.g. C:\\Program Files\\NVDA, which contains python313.dll / .pyd extensions that conflict with external Python versions): pass an explicit safe cwd (such as Path.home()), set PYTHONSAFEPATH=1, remove PYTHONHOME, set stdin=subprocess.DEVNULL, and pass creationflags=subprocess.CREATE_NO_WINDOW on Windows.
 ```python
 def _process_in_background(self, data, callback):
 	def _worker():
@@ -1648,6 +1649,24 @@ WHEN DELIVERING AN ADDON:
 complete manifest.ini; complete Python code with docstrings and terminate();
 verification of all the rules NVDA-001 to NVDA-040, NVDA-042..NVDA-062 and WX-A11Y-001 to WX-A11Y-014 (use addon_validate);
 architectural inference ARCH-001..009 before writing the code.
+
+ENGINEERING WORKFLOW (SUPERPOWERS FOR NVDA):
+Adapted from systematic engineering discipline for NVDA add-on development:
+1. Brainstorming and builder check:
+   - Before writing code on an open request, ask one focused question at a time only for choices that change architecture (GlobalPlugin vs AppModule, gesture, Tools menu vs SettingsPanel).
+   - Check the design for gaps before planning (what a builder would still have to guess).
+2. Planning and review focus:
+   - Map affected files, interfaces, and pure-logic vs wx/NVDA boundaries (ARCH-004) first.
+   - List the top 5 edge cases or failure modes implied by the request (empty input, missing NVDA focus, background thread timeout, COM error, unload cleanup) and bind tests to them.
+3. TDD and good tests:
+   - Write unit tests in tests/ first, run addon_test(stages=["tests"]) to confirm RED, then implement minimal code via addon_write until GREEN.
+   - Every test names the break it catches using hand-derived literal expectations (never mirror production logic in assertions); mock only external boundaries (OS, network, NVDA objects).
+4. Systematic debugging, root-cause tracing, and defense-in-depth:
+   - Reproduce the failure first, trace backward to the original trigger, prove the root cause before patching, and add a regression test that fails before the fix.
+   - Apply defense-in-depth across entry validation, business logic, and environment guards (such as safe cwd/PYTHONSAFEPATH for subprocesses).
+5. Verification before completion and self-review:
+   - Never claim fixed, passing, or ready without fresh output after the LAST edit from addon_validate and all 6 stages of addon_test (syntax, lint, types, load, resilience, tests).
+   - Self-review against YAGNI, WX-A11Y, and NVDA-UX before packaging; report exact results and any not_run stage honestly.
 """
 
 # Local copy of the NVDA and AddonTemplate source code (text, never imported).

@@ -10,6 +10,7 @@ CREATE_NO_WINDOW only exists on Windows; on other platforms getattr returns
 """
 
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,62 @@ import sys
 CREATE_NO_WINDOW: int = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+def safe_cwd() -> str:
+	"""Returns a safe working directory outside NVDA's installation folder."""
+	return str(Path.home())
+
+
+def safe_python_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+	"""Returns a sanitized environment for external Python subprocesses."""
+	env = os.environ.copy()
+	env.pop("PYTHONHOME", None)
+	env["PYTHONUTF8"] = "1"
+	env["PYTHONSAFEPATH"] = "1"
+	if extra:
+		env.update(extra)
+	return env
+
+
+def _is_nvda_install_dir(path_str: str) -> bool:
+	"""Returns True when path_str points to an NVDA installation directory."""
+	if not path_str:
+		return False
+	try:
+		folder = Path(path_str)
+		return folder.is_dir() and (
+			(folder / "nvda.exe").is_file() or (folder / "nvda_slave.exe").is_file()
+		)
+	except OSError:
+		return False
+
+
+def scrub_nvda_sys_path(
+	paths: list[str] | None = None,
+	cwd: str | None = None,
+) -> list[str]:
+	"""Removes NVDA's install dir (and '' when cwd is NVDA's dir) from sys.path.
+
+	When an external Python runs with cwd=C:\\Program Files\\NVDA without -P /
+	PYTHONSAFEPATH=1, sys.path[0] == '' resolves NVDA's python313.dll extensions
+	(such as _socket.pyd), crashing imports like httpx/mcp on Python 3.14+.
+	"""
+	target = sys.path if paths is None else paths
+	try:
+		current_cwd = os.getcwd() if cwd is None else cwd
+	except OSError:
+		current_cwd = ""
+	cwd_is_nvda = _is_nvda_install_dir(current_cwd)
+	cleaned = [
+		entry
+		for entry in target
+		if not (
+			(cwd_is_nvda and entry in {"", "."})
+			or _is_nvda_install_dir(entry)
+		)
+	]
+	if paths is None:
+		target[:] = cleaned
+	return cleaned
 
 
 def find_python() -> "str | None":
@@ -40,6 +97,6 @@ def find_python() -> "str | None":
 		return exe
 	for candidato in ("python.exe", "python3.exe", "python", "python3"):
 		achado = shutil.which(candidato)
-		if achado and "nvda" not in achado.lower():
+		if achado and "nvda" not in achado.lower() and "windowsapps" not in achado.lower():
 			return achado
 	return None

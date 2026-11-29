@@ -16,7 +16,7 @@ import urllib.request
 import zipfile
 from html.parser import HTMLParser
 
-from .hidden_process import CREATE_NO_WINDOW, find_python
+from .hidden_process import CREATE_NO_WINDOW, find_python, safe_cwd, safe_python_env
 from .logger import get_logger, log_decision
 from .nvda_facts import NVDA_CONFIG_SECTIONS, NVDA_CORE_MODULES, NVDA_RUNTIME_PACKAGES
 from .project_policy import (
@@ -710,6 +710,8 @@ def bundle_addon_dependencies(
 				cmd_nvda_runtime, capture_output=True, text=True, timeout=120,
 				stdin=subprocess.DEVNULL,  # o stdin do servidor e o protocolo MCP
 				creationflags=CREATE_NO_WINDOW,  # pip abre console no Windows
+				cwd=safe_cwd(),
+				env=safe_python_env(),
 			)
 			if result.returncode == 0:
 				installed.append(pkg)

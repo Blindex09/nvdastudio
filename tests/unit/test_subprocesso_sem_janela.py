@@ -114,3 +114,67 @@ class TestValidacaoDeExecucaoUsaBackendIsolado:
 		)
 		assert r.success is False
 		assert r.error == "ISOLATION_UNAVAILABLE"
+
+
+def test_scrub_nvda_sys_path_remove_pasta_nvda_e_cwd_vazio(tmp_path):
+	from nvdastudio_mcp.hidden_process import scrub_nvda_sys_path
+
+	nvda_dir = tmp_path / "NVDA"
+	nvda_dir.mkdir()
+	(nvda_dir / "nvda.exe").write_text("", encoding="utf-8")
+	other_dir = tmp_path / "site-packages"
+	other_dir.mkdir()
+
+	cleaned = scrub_nvda_sys_path(
+		["", ".", str(nvda_dir), str(other_dir)],
+		cwd=str(nvda_dir),
+	)
+	assert cleaned == [str(other_dir)]
+
+
+def test_safe_python_env_remove_pythonhome_e_define_safepath(monkeypatch):
+	from nvdastudio_mcp.hidden_process import safe_python_env
+
+	monkeypatch.setenv("PYTHONHOME", "C:\\Python313")
+	env = safe_python_env({"CUSTOM_VAR": "ok"})
+	assert "PYTHONHOME" not in env
+	assert env["PYTHONSAFEPATH"] == "1"
+	assert env["PYTHONUTF8"] == "1"
+	assert env["CUSTOM_VAR"] == "ok"
+
+
+def test_code_sandbox_run_hidden_injeta_cwd_e_env_seguros():
+	from nvdastudio_mcp import code_sandbox
+	from nvdastudio_mcp.hidden_process import safe_cwd
+
+	fake = MagicMock(returncode=0, stdout="", stderr="")
+	with patch("nvdastudio_mcp.code_sandbox.subprocess.run", return_value=fake) as m:
+		code_sandbox._run_hidden(["python", "-V"])
+
+	assert m.call_args.kwargs.get("cwd") == safe_cwd()
+	env = m.call_args.kwargs.get("env")
+	assert env is not None
+	assert env.get("PYTHONSAFEPATH") == "1"
+
+
+def test_addon_builder_bundle_passa_cwd_e_env_seguros(tmp_path):
+	from nvdastudio_mcp import addon_builder
+	from nvdastudio_mcp.hidden_process import safe_cwd
+
+	addon_dir = tmp_path / "MeuAddon"
+	plugin_dir = addon_dir / "globalPlugins" / "MeuAddon"
+	plugin_dir.mkdir(parents=True)
+	fake = MagicMock(returncode=0, stdout="", stderr="")
+	with patch("nvdastudio_mcp.addon_builder.find_python", return_value="python"), \
+		patch("nvdastudio_mcp.addon_builder.subprocess.run", return_value=fake) as m:
+		addon_builder.bundle_addon_dependencies(
+			str(addon_dir),
+			["requests"],
+			"MeuAddon",
+			_pypi_checker=lambda _pkg: True,
+		)
+
+	assert m.call_args.kwargs.get("cwd") == safe_cwd()
+	env = m.call_args.kwargs.get("env")
+	assert env is not None
+	assert env.get("PYTHONSAFEPATH") == "1"

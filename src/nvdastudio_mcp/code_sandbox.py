@@ -8,7 +8,7 @@ import shutil
 import zipfile
 from dataclasses import dataclass
 
-from .hidden_process import CREATE_NO_WINDOW, find_python
+from .hidden_process import CREATE_NO_WINDOW, find_python, safe_cwd, safe_python_env
 from .logger import get_logger
 
 MODULE_VERSION = "1.14.0"
@@ -31,6 +31,8 @@ def _run_hidden(*args, **kwargs):
 	kwargs["creationflags"] = kwargs.get("creationflags", 0) | CREATE_NO_WINDOW
 	# The server's stdin is the MCP protocol: a child must never inherit or read it.
 	kwargs.setdefault("stdin", subprocess.DEVNULL)
+	kwargs.setdefault("cwd", safe_cwd())
+	kwargs.setdefault("env", safe_python_env())
 	return subprocess.run(*args, **kwargs)
 
 _SANDBOX_TIMEOUT = 10  # seconds
