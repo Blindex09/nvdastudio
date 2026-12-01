@@ -21,6 +21,10 @@
 </ol>
 <h2>Security &amp; External Installers</h2>
 <p>Activating <strong>Install now</strong> always displays a confirmation dialog explaining the exact official installer (for Claude Code, Codex CLI, or Ollama) before downloading or executing anything or updating your Windows User PATH. Nothing is installed without your explicit confirmation.</p>
+<h2>Web search</h2>
+<p>When your request asks for online information (for example the latest NVDA news, online documentation, or a package on PyPI), NVDA Studio allows the selected assistant to search the web for that turn. Otherwise web search stays off. Web search is only available for the Claude and Codex providers.</p>
+<h2>Privacy</h2>
+<p>NVDA Studio has no server of its own and collects no data. Your requests, the contents of the add-on files you attach, and the add-on files the assistant reads in your workspace are sent to the provider you selected (Claude, Codex, or Ollama Cloud), under that provider's own terms and privacy policy. Do not attach add-ons that contain secrets. Sign-in happens in your browser; NVDA Studio does not store passwords or API keys.</p>
 <h2>Scope</h2>
 <p>NVDA Studio is exclusively dedicated to NVDA add-on development, inspection, testing, accessibility review, and packaging; unrelated requests are declined.</p>
 <h2>Optional Settings</h2>
@@ -30,6 +34,8 @@
 <li><strong>NVDA+Alt+N</strong>: Opens NVDA Studio.</li>
 <li><strong>Enter</strong> (in the prompt box): Sends the request.</li>
 <li><strong>Shift+Enter</strong> (in the prompt box): Inserts a new line.</li>
+<li><strong>Escape</strong>: Closes the NVDA Studio window.</li>
+<li><strong>Alt+A</strong>: Attach. <strong>Alt+S</strong>: Send. <strong>Alt+N</strong>: New session. <strong>Alt+R</strong>: Refresh status. The other buttons (Cancel, Clear attachments, Close) share the Alt+C key, so press it repeatedly or use Tab.</li>
 </ul>
 <h2>License &amp; Source Code</h2>
 <p>This add-on is free software licensed under the <strong>GNU General Public License version 2 (GPL v2)</strong>. See <code>COPYING.txt</code> included with the add-on or visit the source repository at <a href="https://github.com/Blindex09/nvdastudio">https://github.com/Blindex09/nvdastudio</a>.</p>

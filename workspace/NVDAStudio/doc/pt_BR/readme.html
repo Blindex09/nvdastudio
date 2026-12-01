@@ -21,6 +21,10 @@
 </ol>
 <h2>Segurança e Instaladores Externos</h2>
 <p>Ao clicar em <strong>Instalar agora</strong>, o NVDA Studio sempre exibe um diálogo de confirmação informando qual instalador oficial (Claude Code, Codex CLI ou Ollama) será baixado e executado e que a pasta será adicionada ao PATH do usuário no Windows. Nada é instalado sem a sua confirmação explícita.</p>
+<h2>Pesquisa na web</h2>
+<p>Quando o seu pedido pede informação online (por exemplo novidades do NVDA, documentação online ou um pacote no PyPI), o NVDA Studio permite que o assistente escolhido pesquise na web naquele pedido. Nos outros casos a pesquisa na web fica desligada. Ela só existe para os provedores Claude e Codex.</p>
+<h2>Privacidade</h2>
+<p>O NVDA Studio não tem servidor próprio e não coleta dados. Seus pedidos, o conteúdo dos arquivos de complementos que você anexa e os arquivos de complementos que o assistente lê na sua pasta de trabalho são enviados ao provedor escolhido (Claude, Codex ou Ollama Cloud), conforme os termos e a política de privacidade desse provedor. Não anexe complementos que contenham segredos. O login é feito no navegador; o NVDA Studio não guarda senhas nem chaves de API.</p>
 <h2>Escopo exclusivo</h2>
 <p>O NVDA Studio atende exclusivamente tarefas ligadas a complementos do NVDA e ao MCP NVDAStudio (incluindo planejamento e pesquisa na web para esse fim). Pedidos fora desse tema são recusados.</p>
 <h2>Configurações opcionais</h2>
@@ -30,6 +34,8 @@
 <li><strong>NVDA+Alt+N</strong>: Abre o NVDA Studio.</li>
 <li><strong>Enter</strong> (no campo de pedido): Envia o pedido.</li>
 <li><strong>Shift+Enter</strong> (no campo de pedido): Insere uma nova linha.</li>
+<li><strong>Escape</strong>: Fecha a janela do NVDA Studio.</li>
+<li>Botões com tecla Alt: <strong>Alt+E</strong> Enviar, <strong>Alt+N</strong> Nova sessão, <strong>Alt+L</strong> Limpar anexos, <strong>Alt+F</strong> Fechar, <strong>Alt+I</strong> Instalar agora. Anexar e Atualizar status compartilham Alt+A, e Conectar conta e Cancelar compartilham Alt+C; pressione a tecla de novo para alternar ou use Tab.</li>
 </ul>
 <h2>Licença e Código-fonte</h2>
 <p>Este complemento é software livre licenciado sob a <strong>GNU General Public License versão 2 (GPL v2)</strong>. Consulte o arquivo <code>COPYING.txt</code> incluído no pacote ou acesse o código-fonte em <a href="https://github.com/Blindex09/nvdastudio">https://github.com/Blindex09/nvdastudio</a>.</p>

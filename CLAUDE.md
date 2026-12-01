@@ -34,4 +34,4 @@ harness (conhecimento do NVDA, confinamento de arquivos, validação, teste, emp
 - `docker_runtime.py`: sobe o Docker Desktop e baixa a imagem em segundo plano. `code_sandbox.py`, `isolation.py`, `nvda_runtime_stubs.py`: execução isolada com módulos NVDA simulados (globalPlugins, appModules, synthDrivers, brailleDisplayDrivers).
 - Processos filhos nunca herdam o stdin do servidor: ele é o protocolo MCP.
 - `addon_loader.py`: leitura de addon/pacote sem executar. `nvda_docs_cache/`: cópia do código-fonte do NVDA (texto, nunca importada).
-- Baseline dos addons novos: NVDA `2026.1.1+`, testado em `2026.2.0` (`project_policy.py`).
+- Baseline dos addons novos: NVDA `2026.1.1+`, testado em `2026.3.1` (`project_policy.py`).
