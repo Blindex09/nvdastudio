@@ -24,10 +24,10 @@ def _pt_translator() -> Any:
 			return gettext.GNUTranslations(fh).gettext
 	_fallback_pt = {
 		"Operation cancelled.": "Operação cancelada.",
-		"Your current Claude account does not have subscription access to Claude Code. Use an account with a Pro or Max plan, an Anthropic Console API key, or switch the provider to Codex in NVDA Studio.": "A sua conta atual do Claude não tem acesso ao Claude Code por assinatura. Use uma conta com plano Pro ou Max, uma chave de API do Anthropic Console, ou troque o provedor para Codex no NVDA Studio.",
-		"Your {label} account usage limit or credits have been reached. Wait for renewal, check your plan, or switch providers in NVDA Studio.": "O limite de uso ou os créditos da sua conta do {label} foram atingidos. Aguarde a renovação, verifique seu plano ou troque de provedor no NVDA Studio.",
+		"Your current Claude account does not have subscription access to Claude Code. Use an account with a Pro or Max plan or an Anthropic Console API key.": "A sua conta atual do Claude não tem acesso ao Claude Code por assinatura. Use uma conta com plano Pro ou Max ou uma chave de API do Anthropic Console.",
+		"Your {label} account usage limit or credits have been reached. Wait for renewal or check your plan.": "O limite de uso ou os créditos da sua conta do {label} foram atingidos. Aguarde a renovação ou verifique seu plano.",
 		"The {label} service is temporarily overloaded or reached its requests-per-minute limit. Please wait a moment and try again.": "O serviço do {label} está temporariamente sobrecarregado ou atingiu o limite de requisições por minuto. Aguarde alguns instantes e tente novamente.",
-		"Your {label} authentication has expired or was rejected. Click Connect account to sign in again, or switch providers in NVDA Studio.": "A autenticação do {label} expirou ou foi recusada. Clique em Conectar conta para fazer login novamente ou troque de provedor no NVDA Studio.",
+		"Your {label} authentication has expired or was rejected. Click Connect account to sign in again.": "A autenticação do {label} expirou ou foi recusada. Clique em Conectar conta para fazer login novamente.",
 		"The current conversation has grown too long for {label}. Click New session to clear the history and try again.": "A conversa atual ficou longa demais para o {label}. Clique em Nova sessão para limpar o histórico e tente novamente.",
 		"The configured model in {label} is currently unavailable for your account.": "O modelo configurado no {label} não está disponível para a sua conta no momento.",
 		"The {label} servers are temporarily unavailable. Please wait a moment and try again.": "Os servidores do {label} estão temporariamente indisponíveis. Aguarde um pouco e tente novamente.",
@@ -41,7 +41,6 @@ def _pt_translator() -> Any:
 		"Could not attach the selected add-on. Check that the file is valid and accessible.": "Não foi possível anexar o complemento selecionado. Verifique se o arquivo é válido e está acessível.",
 		"Could not complete your request with {label} due to an API or system error. Check the session history for technical details or try again.": "Não foi possível concluir o pedido com o {label} devido a um erro da API ou do sistema. Consulte o histórico para detalhes técnicos ou tente novamente.",
 		"{friendly_message}\nTechnical detail: {detail}": "{friendly_message}\nDetalhe técnico: {detail}",
-		"Could not start or connect to the background Ollama Cloud service. Please try again shortly.": "Não foi possível iniciar ou conectar ao serviço em segundo plano do Ollama Cloud. Tente novamente em instantes.",
 	}
 	return lambda s: _fallback_pt.get(s, s)
 
@@ -54,63 +53,61 @@ class TestErrorMessages(unittest.TestCase):
 			"Your organization has disabled Claude subscription access for Claude Code · "
 			"Use an Anthropic API key instead, or ask your admin to enable access"
 		)
-		en_msg = error_messages.format_error(raw, provider="claude")
+		en_msg = error_messages.format_error(raw)
 		self.assertIn("subscription", en_msg)
-		self.assertIn("Codex", en_msg)
 		self.assertNotIn("organization has disabled", en_msg.lower())
 
 		tr = _pt_translator()
-		pt_msg = error_messages.format_error_pt(raw, provider="claude", translate=tr)
+		pt_msg = error_messages.format_error_pt(raw, translate=tr)
 		self.assertIn("assinatura", pt_msg)
-		self.assertIn("Codex", pt_msg)
 		self.assertNotIn("organization has disabled", pt_msg.lower())
 
 	def test_quota_and_rate_limit_messages(self) -> None:
 		tr = _pt_translator()
 
-		en_quota = error_messages.format_error("insufficient_quota: credit balance is too low", provider="codex")
-		self.assertIn("Codex", en_quota)
+		en_quota = error_messages.format_error("insufficient_quota: credit balance is too low")
+		self.assertIn("Claude", en_quota)
 		self.assertIn("credits", en_quota)
 
-		pt_quota = error_messages.format_error_pt("insufficient_quota: credit balance is too low", provider="codex", translate=tr)
-		self.assertIn("Codex", pt_quota)
+		pt_quota = error_messages.format_error_pt("insufficient_quota: credit balance is too low", translate=tr)
+		self.assertIn("Claude", pt_quota)
 		self.assertIn("créditos", pt_quota)
 
-		en_rate = error_messages.format_error("HTTP 429 rate_limit_exceeded", provider="claude")
+		en_rate = error_messages.format_error("HTTP 429 rate_limit_exceeded")
 		self.assertIn("Claude", en_rate)
 		self.assertIn("overloaded", en_rate)
 
-		pt_rate = error_messages.format_error_pt("HTTP 429 rate_limit_exceeded", provider="claude", translate=tr)
+		pt_rate = error_messages.format_error_pt("HTTP 429 rate_limit_exceeded", translate=tr)
 		self.assertIn("Claude", pt_rate)
 		self.assertIn("sobrecarregado", pt_rate)
 
 	def test_auth_context_model_and_server_errors(self) -> None:
 		tr = _pt_translator()
 
-		en_auth = error_messages.format_error("401 Unauthorized: token expired", provider="codex")
+		en_auth = error_messages.format_error("401 Unauthorized: token expired")
 		self.assertIn("authentication", en_auth.lower())
 		self.assertIn("Connect account", en_auth)
 
-		pt_auth = error_messages.format_error_pt("401 Unauthorized: token expired", provider="codex", translate=tr)
+		pt_auth = error_messages.format_error_pt("401 Unauthorized: token expired", translate=tr)
 		self.assertIn("autenticação", pt_auth.lower())
 		self.assertIn("Conectar conta", pt_auth)
 
-		ctx = error_messages.format_error_pt("context_length_exceeded: maximum context", provider="codex", translate=tr)
+		ctx = error_messages.format_error_pt("context_length_exceeded: maximum context", translate=tr)
 		self.assertIn("Nova sessão", ctx)
 
-		model = error_messages.format_error_pt("model_not_found: unknown", provider="codex", translate=tr)
+		model = error_messages.format_error_pt("model_not_found: unknown", translate=tr)
 		self.assertIn("modelo", model.lower())
 
-		srv = error_messages.format_error_pt("HTTP 503 service unavailable", provider="claude", translate=tr)
+		srv = error_messages.format_error_pt("HTTP 503 service unavailable", translate=tr)
 		self.assertIn("indisponíveis", srv)
 
 	def test_network_and_timeout_errors(self) -> None:
 		tr = _pt_translator()
 
-		net = error_messages.format_error_pt("getaddrinfo ENOTFOUND api.openai.com", provider="codex", translate=tr)
+		net = error_messages.format_error_pt("getaddrinfo ENOTFOUND api.openai.com", translate=tr)
 		self.assertIn("conexão de rede", net)
 
-		tout = error_messages.format_error_pt("Command timed out after 300s", provider="codex", translate=tr)
+		tout = error_messages.format_error_pt("Command timed out after 300s", translate=tr)
 		self.assertIn("tempo de espera", tout.lower())
 
 	def test_python_mcp_cli_and_permission_errors(self) -> None:
@@ -118,7 +115,6 @@ class TestErrorMessages(unittest.TestCase):
 
 		py_err = error_messages.format_error_pt(
 			"Python não encontrado para iniciar o servidor MCP (python): [WinError 2]",
-			provider="codex",
 			translate=tr,
 		)
 		self.assertIn("Python", py_err)
@@ -126,27 +122,26 @@ class TestErrorMessages(unittest.TestCase):
 
 		mcp_err = error_messages.format_error_pt(
 			"Traceback (most recent call last): ImportError: DLL load failed while importing _ssl: python313.dll",
-			provider="codex",
 			translate=tr,
 		)
 		self.assertIn("servidor do NVDA Studio", mcp_err)
 		self.assertNotIn("Traceback", mcp_err)
 
-		cli_err = error_messages.format_error_pt("codex is not recognized as an internal command", provider="codex", translate=tr)
+		cli_err = error_messages.format_error_pt("claude is not recognized as an internal command", translate=tr)
 		self.assertIn("Instalar agora", cli_err)
 
-		perm = error_messages.format_error_pt("[WinError 5] Access is denied", provider="codex", translate=tr)
+		perm = error_messages.format_error_pt("[WinError 5] Access is denied", translate=tr)
 		self.assertIn("permissões", perm)
 
 	def test_cancellation_and_attachments(self) -> None:
 		tr = _pt_translator()
 
 		self.assertEqual(
-			error_messages.format_error("Execução cancelada pelo usuário.", provider="codex"),
+			error_messages.format_error("Execução cancelada pelo usuário."),
 			"Operation cancelled.",
 		)
 		self.assertEqual(
-			error_messages.format_error_pt("Execução cancelada pelo usuário.", provider="codex", translate=tr),
+			error_messages.format_error_pt("Execução cancelada pelo usuário.", translate=tr),
 			"Operação cancelada.",
 		)
 		self.assertEqual(
@@ -171,37 +166,20 @@ class TestErrorMessages(unittest.TestCase):
 		tr = _pt_translator()
 
 		raw = "Unexpected transport failure: socket frame invalid error: code 99"
-		en_friendly = error_messages.format_error(raw, provider="codex", context="turn")
-		self.assertIn("Could not complete your request with Codex", en_friendly)
+		en_friendly = error_messages.format_error(raw, context="turn")
+		self.assertIn("Could not complete your request with Claude", en_friendly)
 		self.assertNotIn("socket frame invalid", en_friendly)
 
 		en_hist = error_messages.format_history_error(en_friendly, raw)
 		self.assertIn("Technical detail:", en_hist)
 
-		pt_friendly = error_messages.format_error_pt(raw, provider="codex", context="turn", translate=tr)
-		self.assertIn("Não foi possível concluir o pedido com o Codex", pt_friendly)
+		pt_friendly = error_messages.format_error_pt(raw, context="turn", translate=tr)
+		self.assertIn("Não foi possível concluir o pedido com o Claude", pt_friendly)
 		self.assertNotIn("socket frame invalid", pt_friendly)
 
 		pt_hist = error_messages.format_history_error(pt_friendly, raw, translate=tr)
 		self.assertIn(pt_friendly, pt_hist)
 		self.assertIn("Detalhe técnico:", pt_hist)
-
-	def test_ollama_cloud_daemon_and_is_auth_error(self) -> None:
-		tr = _pt_translator()
-
-		daemon_msg = error_messages.format_error_pt(
-			"Error: could not connect to a running ollama instance at 127.0.0.1:11434",
-			provider="ollama",
-			translate=tr,
-		)
-		self.assertIn("Ollama Cloud", daemon_msg)
-		self.assertIn("segundo plano", daemon_msg)
-
-		signin_msg = error_messages.format_error_pt("not signed in, please run ollama signin", provider="ollama", translate=tr)
-		self.assertIn("Conectar conta", signin_msg)
-		self.assertTrue(error_messages.is_auth_error("not signed in, please run ollama signin"))
-		self.assertTrue(error_messages.is_auth_error("401 Unauthorized"))
-		self.assertFalse(error_messages.is_auth_error("timed out"))
 
 
 if __name__ == "__main__":

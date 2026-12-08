@@ -1,4 +1,4 @@
-"""NVDA GlobalPlugin for NVDA Studio using Claude or Codex in the background."""
+"""NVDA GlobalPlugin for NVDA Studio using Claude in the background."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ config_store.init_config()
 
 
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
-	"""Opens the accessible NVDA Studio window connected to Claude Code or Codex."""
+	"""Opens the accessible NVDA Studio window connected to Claude Code."""
 
 	# Translators: Name of the add-on's command category in Input gestures
 	scriptCategory = _("NVDA Studio")
@@ -69,7 +69,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			core.callLater(250, self._ensure_menu_item)
 			return
 		# Translators: Menu item label in NVDA Tools menu
-		menu_label = _("&NVDA Studio\tNVDA+Alt+N")
+		menu_label = _("&NVDA Studio")
 		# Translators: Status help text for the NVDA Studio Tools menu item
 		menu_help = _("Opens NVDA Studio to create and manage NVDA add-ons")
 		self._menu_item = tools_menu.Append(wx.ID_ANY, menu_label, menu_help)

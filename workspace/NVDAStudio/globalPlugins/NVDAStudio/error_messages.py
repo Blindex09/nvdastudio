@@ -41,46 +41,7 @@ def _identity(text: str) -> str:
 	return text
 
 
-def _provider_label(provider: str, translate: Callable[[str], str] = _identity) -> str:
-	"""Returns a human-friendly provider label."""
-	normalized = (provider or "").strip().lower()
-	if normalized == "claude":
-		return "Claude"
-	if normalized == "codex":
-		return "Codex"
-	if normalized == "ollama":
-		return "Ollama Cloud"
-	return translate("agent")
-
-
-def is_auth_error(raw_error: str) -> bool:
-	"""Returns True when raw_error indicates expired, missing, or rejected authentication."""
-	lower = (raw_error or "").strip().lower()
-	if not lower:
-		return False
-	return _has_any(
-		lower,
-		(
-			"401",
-			"403",
-			"unauthorized",
-			"forbidden",
-			"invalid_api_key",
-			"invalid api key",
-			"authentication_error",
-			"authentication failed",
-			"not logged in",
-			"not signed in",
-			"ollama signin",
-			"login required",
-			"token expired",
-			"session expired",
-			"please log in",
-			"re-authenticate",
-			"invalid_token",
-			"permission_error",
-		),
-	)
+_LABEL = "Claude"
 
 
 def _has_any(lower: str, needles: tuple[str, ...]) -> bool:
@@ -90,13 +51,12 @@ def _has_any(lower: str, needles: tuple[str, ...]) -> bool:
 def format_error(
 	raw_error: str,
 	*,
-	provider: str = "",
 	context: str = "",
 	translate: Callable[[str], str] | None = None,
 ) -> str:
 	"""Translates technical CLI, MCP, system, or API errors into clear user-facing messages."""
 	tr = translate or _identity
-	label = _provider_label(provider, tr)
+	label = _LABEL
 	text = (raw_error or "").strip()
 	ctx = (context or "turn").strip().lower()
 	if not text:
@@ -121,8 +81,7 @@ def format_error(
 	):
 		return tr(
 			"Your current Claude account does not have subscription access to Claude Code. "
-			"Use an account with a Pro or Max plan, an Anthropic Console API key, "
-			"or switch the provider to Codex in NVDA Studio."
+			"Use an account with a Pro or Max plan or an Anthropic Console API key."
 		)
 
 	if _has_any(
@@ -144,7 +103,7 @@ def format_error(
 	):
 		return tr(
 			"Your {label} account usage limit or credits have been reached. "
-			"Wait for renewal, check your plan, or switch providers in NVDA Studio."
+			"Wait for renewal or check your plan."
 		).format(label=label)
 
 	if _has_any(
@@ -177,7 +136,6 @@ def format_error(
 			"authentication failed",
 			"not logged in",
 			"not signed in",
-			"ollama signin",
 			"login required",
 			"token expired",
 			"session expired",
@@ -189,22 +147,8 @@ def format_error(
 	):
 		return tr(
 			"Your {label} authentication has expired or was rejected. "
-			"Click Connect account to sign in again, or switch providers in NVDA Studio."
+			"Click Connect account to sign in again."
 		).format(label=label)
-
-	if _has_any(
-		lower,
-		(
-			"could not connect to a running ollama",
-			"serviço do ollama cloud",
-			"failed to connect to ollama",
-			"11434",
-		),
-	):
-		return tr(
-			"Could not start or connect to the background Ollama Cloud service. "
-			"Please try again shortly."
-		)
 
 	if _has_any(
 		lower,
@@ -373,12 +317,11 @@ def format_error(
 def format_error_pt(
 	raw_error: str,
 	*,
-	provider: str = "",
 	context: str = "",
 	translate: Callable[[str], str] | None = None,
 ) -> str:
 	"""Compatibility wrapper for format_error."""
-	return format_error(raw_error, provider=provider, context=context, translate=translate)
+	return format_error(raw_error, context=context, translate=translate)
 
 
 def format_history_error(

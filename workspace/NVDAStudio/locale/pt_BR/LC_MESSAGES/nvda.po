@@ -21,20 +21,14 @@ msgstr "NVDA Studio"
 msgid "Opens NVDA Studio"
 msgstr "Abre o NVDA Studio"
 
-msgid "&NVDA Studio\tNVDA+Alt+N"
-msgstr "&NVDA Studio\tNVDA+Alt+N"
+msgid "&NVDA Studio"
+msgstr "&NVDA Studio"
 
 msgid "Opens NVDA Studio to create and manage NVDA add-ons"
 msgstr "Abre o NVDA Studio para criar e gerenciar complementos do NVDA"
 
 msgid "Claude (Claude subscription)"
 msgstr "Claude (assinatura Claude)"
-
-msgid "Codex (ChatGPT subscription)"
-msgstr "Codex (assinatura ChatGPT)"
-
-msgid "Ollama Cloud (Ollama account)"
-msgstr "Ollama Cloud (conta Ollama)"
 
 msgid "&Refresh status"
 msgstr "&Atualizar status"
@@ -60,9 +54,6 @@ msgstr "NVDAStudio processando seu pedido em segundo plano..."
 msgid "New session started."
 msgstr "Nova sessão iniciada."
 
-msgid "Default provider:"
-msgstr "Provedor padrão:"
-
 msgid "Python executable (empty = automatic):"
 msgstr "Executável Python (vazio = automático):"
 
@@ -75,17 +66,14 @@ msgstr "Pasta workspace dos addons (vazio = automático):"
 msgid "&Enable subagent review for large add-ons"
 msgstr "&Ativar revisão por subagente em complementos grandes"
 
-msgid "Select AI provider (Claude, Codex, or Ollama Cloud)"
-msgstr "Selecionar provedor de IA (Claude, Codex ou Ollama Cloud)"
-
 msgid "Refresh installation and sign-in status"
 msgstr "Atualizar status de instalação e login"
 
-msgid "Install selected provider and add to PATH"
-msgstr "Instalar provedor selecionado e configurar no PATH"
+msgid "Install Claude and add to PATH"
+msgstr "Instalar o Claude e configurar no PATH"
 
-msgid "Connect selected provider account in browser"
-msgstr "Conectar conta do provedor selecionado no navegador"
+msgid "Connect Claude account in browser"
+msgstr "Conectar a conta do Claude no navegador"
 
 msgid "NVDA Studio session history"
 msgstr "Histórico da sessão do NVDA Studio"
@@ -129,9 +117,6 @@ msgstr "Você"
 msgid "Cancelling operation in progress..."
 msgstr "Cancelando operação em andamento..."
 
-msgid "Default NVDA Studio provider"
-msgstr "Provedor padrão do NVDA Studio"
-
 msgid "Path to Python executable for running the MCP server"
 msgstr "Caminho do executável Python para rodar o servidor MCP"
 
@@ -144,11 +129,8 @@ msgstr "Caminho da pasta workspace onde os addons são criados"
 msgid "Enable subagent review for large add-ons"
 msgstr "Ativar revisão por subagente em complementos grandes"
 
-msgid "Provider:"
-msgstr "Provedor:"
-
-msgid "Checking selected provider..."
-msgstr "Verificando provedor selecionado..."
+msgid "Checking Claude..."
+msgstr "Verificando o Claude..."
 
 msgid "&Install now"
 msgstr "&Instalar agora"
@@ -177,9 +159,6 @@ msgstr "&Nova sessão"
 msgid "&Close"
 msgstr "&Fechar"
 
-msgid "This will install the official {name} CLI (@openai/codex via npm, or https://chatgpt.com/codex/install.ps1) and add its folder to your Windows User PATH.\n\nDo you want to continue?"
-msgstr "Isso vai instalar a CLI oficial do {name} (@openai/codex via npm, ou https://chatgpt.com/codex/install.ps1) e adicionar a pasta dela ao PATH do seu usuário no Windows.\n\nDeseja continuar?"
-
 msgid "{name} connected{account}. NVDA Studio ready."
 msgstr "{name} conectado{account}. NVDA Studio pronto."
 
@@ -206,9 +185,6 @@ msgstr "Erro"
 
 msgid "This will download and run the official {name} installer (https://claude.ai/install.ps1) and add its folder to your Windows User PATH.\n\nDo you want to continue?"
 msgstr "Isso vai baixar e executar o instalador oficial do {name} (https://claude.ai/install.ps1) e adicionar a pasta dele ao PATH do seu usuário no Windows.\n\nDeseja continuar?"
-
-msgid "This will download and run the official {name} installer (https://ollama.com/install.ps1), install an auxiliary agent CLI (Claude Code) if needed, and update your Windows User PATH.\n\nDo you want to continue?"
-msgstr "Isso vai baixar e executar o instalador oficial do {name} (https://ollama.com/install.ps1), instalar uma CLI auxiliar de agente (Claude Code) se necessário e atualizar o PATH do seu usuário no Windows.\n\nDeseja continuar?"
 
 msgid "Question: {question}"
 msgstr "Pergunta: {question}"
@@ -270,11 +246,8 @@ msgstr "agente"
 msgid "Operation cancelled."
 msgstr "Operação cancelada."
 
-msgid "Your current Claude account does not have subscription access to Claude Code. Use an account with a Pro or Max plan, an Anthropic Console API key, or switch the provider to Codex in NVDA Studio."
-msgstr "A sua conta atual do Claude não tem acesso ao Claude Code por assinatura. Use uma conta com plano Pro ou Max, uma chave de API do Anthropic Console, ou troque o provedor para Codex no NVDA Studio."
-
-msgid "Could not start or connect to the background Ollama Cloud service. Please try again shortly."
-msgstr "Não foi possível iniciar ou conectar ao serviço em segundo plano do Ollama Cloud. Tente novamente em instantes."
+msgid "Your current Claude account does not have subscription access to Claude Code. Use an account with a Pro or Max plan or an Anthropic Console API key."
+msgstr "A sua conta atual do Claude não tem acesso ao Claude Code por assinatura. Use uma conta com plano Pro ou Max ou uma chave de API do Anthropic Console."
 
 msgid "Could not find Python required to start the internal NVDA Studio server. Check the Python path in NVDA Preferences, Settings, NVDA Studio."
 msgstr "Não foi possível encontrar o Python necessário para iniciar o servidor interno do NVDA Studio. Verifique o caminho do Python em Preferências do NVDA, Configurações, NVDA Studio."
@@ -303,14 +276,14 @@ msgstr "Selecione um arquivo .nvda-addon ou o manifest.ini de uma pasta de compl
 msgid "{friendly_message}\nTechnical detail: {detail}"
 msgstr "{friendly_message}\nDetalhe técnico: {detail}"
 
-msgid "Your {label} account usage limit or credits have been reached. Wait for renewal, check your plan, or switch providers in NVDA Studio."
-msgstr "O limite de uso ou os créditos da sua conta do {label} foram atingidos. Aguarde a renovação, verifique seu plano ou troque de provedor no NVDA Studio."
+msgid "Your {label} account usage limit or credits have been reached. Wait for renewal or check your plan."
+msgstr "O limite de uso ou os créditos da sua conta do {label} foram atingidos. Aguarde a renovação ou verifique seu plano."
 
 msgid "The {label} service is temporarily overloaded or reached its requests-per-minute limit. Please wait a moment and try again."
 msgstr "O serviço do {label} está temporariamente sobrecarregado ou atingiu o limite de requisições por minuto. Aguarde alguns instantes e tente novamente."
 
-msgid "Your {label} authentication has expired or was rejected. Click Connect account to sign in again, or switch providers in NVDA Studio."
-msgstr "A autenticação do {label} expirou ou foi recusada. Clique em Conectar conta para fazer login novamente ou troque de provedor no NVDA Studio."
+msgid "Your {label} authentication has expired or was rejected. Click Connect account to sign in again."
+msgstr "A autenticação do {label} expirou ou foi recusada. Clique em Conectar conta para fazer login novamente."
 
 msgid "The current conversation has grown too long for {label}. Click New session to clear the history and try again."
 msgstr "A conversa atual ficou longa demais para o {label}. Clique em Nova sessão para limpar o histórico e tente novamente."

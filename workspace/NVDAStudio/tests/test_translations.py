@@ -74,8 +74,8 @@ class TestTranslations(unittest.TestCase):
 
 	def test_format_error_renders_pt_br_via_mo_catalog(self) -> None:
 		trans = _load_pt_br_translations()
-		msg = error_messages.format_error("401 Unauthorized: token expired", provider="codex", translate=trans.gettext)
-		self.assertIn("autenticação do Codex", msg)
+		msg = error_messages.format_error("401 Unauthorized: token expired", translate=trans.gettext)
+		self.assertIn("autenticação do Claude", msg)
 		self.assertIn("Conectar conta", msg)
 
 

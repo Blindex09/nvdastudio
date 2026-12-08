@@ -1,4 +1,4 @@
-"""Unit tests for headless Claude and Codex command building and output parsing."""
+"""Unit tests for headless Claude command building and output parsing."""
 
 from __future__ import annotations
 
@@ -85,39 +85,6 @@ class TestAgentRunner(unittest.TestCase):
 		self.assertEqual(resumed[resumed.index("--allowedTools") + 1], "mcp__nvdastudio__*")
 		self.assertNotIn("--append-system-prompt", resumed)
 
-	def test_build_codex_command_isolated_mcp_and_resume(self) -> None:
-		cmd = agent_runner.build_codex_command(
-			r"C:\Users\example\AppData\Roaming\npm\codex.cmd",
-			"liste addons",
-			output_file="out.txt",
-			python_exe=r"C:\Python314\python.exe",
-			mcp_src=r"C:\nvdastudio\lib",
-			workspace=r"C:\nvdastudio\ws",
-			model="gpt-6.2-astra",
-			reasoning_effort="high",
-			web_search="live",
-		)
-		self.assertEqual(cmd[:3], ["cmd.exe", "/d", "/c"])
-		self.assertIn("--ignore-user-config", cmd)
-		self.assertIn('sandbox_mode="read-only"', cmd)
-		self.assertIn('mcp_servers.nvdastudio.args=["-m", "nvdastudio_mcp"]', cmd)
-		self.assertIn("-m", cmd)
-		self.assertEqual(cmd[cmd.index("-m") + 1], "gpt-6.2-astra")
-		self.assertIn('model_reasoning_effort="high"', cmd)
-		self.assertIn('web_search="live"', cmd)
-		self.assertNotIn("resume", cmd)
-
-		oss_cmd = agent_runner.build_codex_command(
-			r"C:\Users\example\AppData\Roaming\npm\codex.cmd",
-			"crie um addon",
-			output_file="out.txt",
-			model="glm-5.3:cloud",
-			oss_local_provider="ollama",
-		)
-		self.assertIn("--oss", oss_cmd)
-		self.assertIn("--local-provider", oss_cmd)
-		self.assertEqual(oss_cmd[oss_cmd.index("--local-provider") + 1], "ollama")
-
 	def test_subagent_review_disabled_by_default_and_enabled_when_requested(self) -> None:
 		claude_off = agent_runner.build_claude_command(
 			r"C:\Users\example\.local\bin\claude.exe",
@@ -146,32 +113,6 @@ class TestAgentRunner(unittest.TestCase):
 			claude_on[claude_on.index("--append-system-prompt") + 1],
 		)
 
-		codex_off = agent_runner.build_codex_command(
-			r"C:\Users\example\AppData\Roaming\npm\codex.cmd",
-			"liste addons",
-			output_file="out.txt",
-		)
-		self.assertNotIn("features.multi_agent=true", codex_off)
-		self.assertIn('web_search="disabled"', codex_off)
-
-		codex_on = agent_runner.build_codex_command(
-			r"C:\Users\example\AppData\Roaming\npm\codex.cmd",
-			"crie um addon grande",
-			output_file="out.txt",
-			enable_subagent_review=True,
-		)
-		self.assertIn("features.multi_agent=true", codex_on)
-
-		resumed = agent_runner.build_codex_command(
-			r"C:\Users\example\AppData\Roaming\npm\codex.cmd",
-			"empacote",
-			output_file="out.txt",
-			session_id="thread-abc",
-		)
-		self.assertIn("resume", resumed)
-		self.assertIn("thread-abc", resumed)
-		self.assertIn("--ignore-user-config", resumed)
-
 	def test_parse_claude_json_output(self) -> None:
 		res = agent_runner.parse_claude_json_output(
 			'{"type":"result","is_error":false,"result":"Addon criado!","session_id":"sid-1"}',
@@ -181,26 +122,6 @@ class TestAgentRunner(unittest.TestCase):
 		self.assertTrue(res.ok)
 		self.assertEqual(res.reply, "Addon criado!")
 		self.assertEqual(res.session_id, "sid-1")
-
-	def test_parse_codex_jsonl_output(self) -> None:
-		stdout = (
-			'{"type":"thread.started","thread_id":"th-99"}\n'
-			'{"type":"item.completed","item":{"type":"agent_message","text":"Pronto"}}\n'
-		)
-		res = agent_runner.parse_codex_jsonl_output(stdout, last_message="Resposta final", stderr="", returncode=0)
-		self.assertTrue(res.ok)
-		self.assertEqual(res.session_id, "th-99")
-		self.assertEqual(res.reply, "Resposta final")
-
-	def test_parse_codex_jsonl_extracts_turn_failed_error(self) -> None:
-		stdout = (
-			'{"type":"thread.started","thread_id":"th-err"}\n'
-			'{"type":"turn.failed","error":{"message":"401 Unauthorized: token expired"}}\n'
-		)
-		res = agent_runner.parse_codex_jsonl_output(stdout, last_message="", stderr="noisy stderr", returncode=1)
-		self.assertFalse(res.ok)
-		self.assertEqual(res.session_id, "th-err")
-		self.assertEqual(res.error, "401 Unauthorized: token expired")
 
 
 if __name__ == "__main__":

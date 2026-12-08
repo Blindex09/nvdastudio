@@ -1,0 +1,10 @@
+[mcp_servers.nvdastudio]
+command = "python"
+args = [
+    "-m",
+    "nvdastudio_mcp",
+]
+
+[mcp_servers.nvdastudio.env]
+PYTHONPATH = "src"
+NVDASTUDIO_WORKSPACE = "workspace"
