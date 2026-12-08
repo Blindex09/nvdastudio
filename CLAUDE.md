@@ -31,6 +31,7 @@ harness (conhecimento do NVDA, confinamento de arquivos, validação, teste, emp
 - `workspace.py`: pasta de trabalho (`NVDASTUDIO_WORKSPACE`) e confinamento.
 - `scaffold.py`: esqueleto de addon. `guide.py` + `nvda_context.py` + `rule_registry.py`: conhecimento e regras do NVDA.
 - `addon_builder.py`: validação (`validate_addon_structure`), gravação, dependências, pacote, loja. `ast_validator.py`: regras por AST.
+- `i18n.py`: tradução de addons (extrai `_()` para `locale/<idioma>/LC_MESSAGES/nvda.po`, aplica traduções com checagem de placeholders, compila o `.mo`, aponta literais fora do gettext). Só fatos e arquivos: o texto traduzido vem do Claude. Ferramentas `i18n_*` em `server.py`.
 - `docker_runtime.py`: sobe o Docker Desktop e baixa a imagem em segundo plano. `code_sandbox.py`, `isolation.py`, `nvda_runtime_stubs.py`: execução isolada com módulos NVDA simulados (globalPlugins, appModules, synthDrivers, brailleDisplayDrivers).
 - Processos filhos nunca herdam o stdin do servidor: ele é o protocolo MCP.
 - `addon_loader.py`: leitura de addon/pacote sem executar. `nvda_docs_cache/`: cópia do código-fonte do NVDA (texto, nunca importada).

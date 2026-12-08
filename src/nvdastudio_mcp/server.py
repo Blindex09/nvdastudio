@@ -18,7 +18,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import docker_runtime, guide, nvda_context
+from . import docker_runtime, guide, i18n, nvda_context
 from .addon_builder import (
     AddonBuilderError,
     bundle_addon_dependencies,
@@ -166,7 +166,7 @@ def build_server(workspace: Workspace | None = None) -> FastMCP:
     def guarded(action: Any) -> Any:
         try:
             return action()
-        except (WorkspaceError, ScaffoldError, AddonBuilderError) as exc:
+        except (WorkspaceError, ScaffoldError, AddonBuilderError, i18n.I18nError) as exc:
             raise ToolError(str(exc)) from exc
 
     # ------------------------------------------------------------------
@@ -362,6 +362,90 @@ def build_server(workspace: Workspace | None = None) -> FastMCP:
                 raise ToolError(f"file not found: {path}")
             target.unlink()
             return {"deleted": path}
+
+        return guarded(run)  # type: ignore[no-any-return]
+
+    # ------------------------------------------------------------------
+    # Translation
+    # ------------------------------------------------------------------
+
+    @mcp.tool(annotations=_READ_ONLY)
+    def i18n_status(addon: str, language: str = "pt_BR") -> dict[str, Any]:
+        """Translation facts of an add-on for one language (for example pt_BR).
+
+        Returns how many strings the code sends to gettext, how many the .po has
+        translated or pending, whether the .mo and the translated manifest exist,
+        the modules that call _() without initTranslation(), and how many literals
+        reach NVDA/wx display calls outside gettext. Run it first and again at the end.
+        """
+        return guarded(lambda: i18n.status(ws.addon_dir(addon), language))  # type: ignore[no-any-return]
+
+    @mcp.tool(annotations=_READ_ONLY)
+    def i18n_literals(addon: str, offset: int = 0, limit: int = 100) -> dict[str, Any]:
+        """Literals passed to NVDA/wx display or speech calls without gettext, with file and line.
+
+        This is a position fact: you decide which ones are text the person sees or hears.
+        To translate one, wrap it in _() with addon_write (and make sure the module calls
+        addonHandler.initTranslation()), then run i18n_extract.
+        """
+
+        def run() -> dict[str, Any]:
+            items = i18n.untranslated_literals(ws.addon_dir(addon))
+            return {"total": len(items), "offset": offset, "literals": items[offset : offset + limit]}
+
+        return guarded(run)  # type: ignore[no-any-return]
+
+    @mcp.tool(annotations=_WRITE)
+    def i18n_extract(addon: str, language: str = "pt_BR", limit: int = 100) -> dict[str, Any]:
+        """Creates or updates locale/<language>/LC_MESSAGES/nvda.po from the add-on code.
+
+        Existing translations are kept, new strings are added empty, strings the code
+        no longer uses are dropped. Returns the first `limit` pending strings with their
+        keys: translate them and send the result to i18n_apply; use i18n_pending for more.
+        """
+
+        def run() -> dict[str, Any]:
+            base = ws.addon_dir(addon)
+            summary = i18n.sync_po(base, language)
+            return {**summary, **i18n.pending_messages(base, language, 0, limit)}
+
+        return guarded(run)  # type: ignore[no-any-return]
+
+    @mcp.tool(annotations=_READ_ONLY)
+    def i18n_pending(addon: str, language: str = "pt_BR", offset: int = 0, limit: int = 100) -> dict[str, Any]:
+        """Pending (empty or fuzzy) strings of the .po, a page at a time, with the key to send to i18n_apply."""
+        return guarded(lambda: i18n.pending_messages(ws.addon_dir(addon), language, offset, limit))  # type: ignore[no-any-return]
+
+    @mcp.tool(annotations=_WRITE)
+    def i18n_apply(
+        addon: str,
+        translations: dict[str, str | list[str]],
+        language: str = "pt_BR",
+        manifest_summary: str = "",
+        manifest_description: str = "",
+    ) -> dict[str, Any]:
+        """Writes translations into the .po and compiles the .mo NVDA loads.
+
+        `translations` maps each key from i18n_extract/i18n_pending to its translation
+        (a list of two forms for plural messages). A translation is rejected, and reported,
+        when it changes the format placeholders, the number of line breaks, or drops the
+        menu accelerator (&) of the source. Optionally writes locale/<language>/manifest.ini
+        with the translated summary and description.
+        """
+
+        def run() -> dict[str, Any]:
+            base = ws.addon_dir(addon)
+            result = i18n.apply_translations(base, language, translations)
+            if manifest_summary or manifest_description:
+                lines = []
+                if manifest_summary:
+                    lines.append(f'summary = "{manifest_summary.replace(chr(34), chr(39))}"')
+                if manifest_description:
+                    lines.append(f'description = "{" ".join(manifest_description.split()).replace(chr(34), chr(39))}"')
+                rel = i18n.manifest_translation_path(base, language).relative_to(base).as_posix()
+                write_addon_file(str(base), rel, "\n".join(lines) + "\n")
+                result["manifest"] = rel
+            return result
 
         return guarded(run)  # type: ignore[no-any-return]
 

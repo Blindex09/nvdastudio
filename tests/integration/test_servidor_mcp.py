@@ -21,6 +21,7 @@ EXPECTED_TOOLS = {
     "addon_read", "addon_write", "addon_delete", "addon_validate", "addon_fix_structure",
     "addon_test", "addon_dependencies", "addon_package", "package_inspect",
     "package_open_in_nvda", "store_submission",
+    "i18n_status", "i18n_literals", "i18n_extract", "i18n_pending", "i18n_apply",
 }
 
 
@@ -322,3 +323,32 @@ def test_teste_do_addon_que_falha_reprova_a_etapa(ws):
         return await _call(client, "addon_test", addon="Ola", stages=["tests"])
 
     assert _run(ws, scenario)["failed"] == ["tests"]
+
+
+def test_fluxo_de_traducao_pelas_ferramentas(ws):
+    code = 'import addonHandler\naddonHandler.initTranslation()\n\n\ndef f():\n    return _("Open {name}")\n'
+
+    async def scenario(client):
+        await _call(client, "addon_create", name="Trad", summary="Teste")
+        await _call(client, "addon_write", addon="Trad", files=[{"path": "globalPlugins/Trad/extra.py", "content": code}])
+        extracted = await _call(client, "i18n_extract", addon="Trad")
+        key = next(m["key"] for m in extracted["messages"] if m["msgid"] == "Open {name}")
+        bad = await _call(client, "i18n_apply", addon="Trad", translations={key: "Abrir {nome}"})
+        good = await _call(
+            client, "i18n_apply", addon="Trad", translations={key: "Abrir {name}"},
+            manifest_summary="Teste em português", manifest_description="Descrição\ncom quebra",
+        )
+        status = await _call(client, "i18n_status", addon="Trad")
+        pending = await _call(client, "i18n_pending", addon="Trad")
+        escaped = await _call(client, "i18n_status", addon="../Trad")
+        return bad, good, status, pending, escaped
+
+    bad, good, status, pending, escaped = _run(ws, scenario)
+    assert bad["applied"] == 0 and bad["rejected"]
+    assert good["applied"] == 1 and good["manifest"] == "locale/pt_BR/manifest.ini"
+    assert status["mo_exists"] and status["manifest_translated"]
+    assert status["translated"] == 1
+    assert "Open {name}" not in [m["msgid"] for m in pending["messages"]]
+    assert "_error" in escaped
+    manifest = (ws.root / "Trad" / "locale" / "pt_BR" / "manifest.ini").read_text(encoding="utf-8")
+    assert 'description = "Descrição com quebra"' in manifest
