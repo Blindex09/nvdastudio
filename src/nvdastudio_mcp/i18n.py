@@ -32,7 +32,7 @@ _UI_CALLS = frozenset(
     }
 )
 _UI_KEYWORDS = frozenset({"label", "title", "message", "caption", "description", "tooltip", "helpString"})
-_PLACEHOLDER = re.compile(r"%(?:\([^)]+\))?[#0\- +]*\d*(?:\.\d+)?[sdifrxXeEgGc%]|\{[^{}]*\}")
+_PLACEHOLDER = re.compile(r"%(?:\([^)]+\))?[#0\-+]*\d*(?:\.\d+)?[sdifrxXeEgGc%]|\{[^{}]*\}")
 _ACCELERATOR = re.compile(r"&(?!&)(\w)")
 
 
@@ -60,8 +60,16 @@ def check_language(language: str) -> str:
     return language
 
 
+def _confined(addon_dir: Path, path: Path) -> Path:
+    """Refuses a path whose real location (symlinks resolved) leaves the add-on folder."""
+    root = addon_dir.resolve()
+    if not path.resolve().is_relative_to(root):
+        raise I18nError(f"path leaves the add-on folder: {path.name}")
+    return path
+
+
 def po_path(addon_dir: Path, language: str) -> Path:
-    return addon_dir / "locale" / check_language(language) / "LC_MESSAGES" / f"{LOCALE_FILE}.po"
+    return _confined(addon_dir, addon_dir / "locale" / check_language(language) / "LC_MESSAGES" / f"{LOCALE_FILE}.po")
 
 
 def _literal(node: ast.AST) -> str | None:
@@ -127,6 +135,19 @@ def extract_messages(addon_dir: Path) -> list[Message]:
     return list(found.values())
 
 
+def _defines_underscore(tree: ast.Module) -> bool:
+    """True when `_` is bound at module level (NVDA's initTranslation sets it on the module)."""
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_":
+            return True
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and any((a.asname or a.name) == "_" for a in node.names):
+            return True
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+        if any(isinstance(t, ast.Name) and t.id == "_" for t in targets):
+            return True
+    return False
+
+
 def modules_without_translation_setup(addon_dir: Path) -> list[str]:
     """Modules that call _() but never call initTranslation() nor define `_` themselves."""
     modules = []
@@ -141,10 +162,7 @@ def modules_without_translation_setup(addon_dir: Path) -> list[str]:
                 name = _call_name(node)
                 uses = uses or name in _GETTEXT_CALLS
                 ready = ready or name == "initTranslation"
-            elif isinstance(node, ast.Name) and node.id == "_" and isinstance(node.ctx, ast.Store):
-                ready = True
-            elif isinstance(node, ast.FunctionDef) and node.name == "_":
-                ready = True
+        ready = ready or _defines_underscore(tree)
         if uses and not ready:
             modules.append(path.relative_to(addon_dir).as_posix())
     return modules
@@ -191,7 +209,7 @@ def untranslated_literals(addon_dir: Path) -> list[dict[str, object]]:
 
 
 def _escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t")
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
 
 
 def _unquote(token: str) -> str:
@@ -225,7 +243,7 @@ def parse_po(text: str) -> tuple[dict[str, str], list[Message]]:
         if line.startswith("#~"):
             continue
         if line.startswith("#,"):
-            fuzzy_next = "fuzzy" in line
+            fuzzy_next = fuzzy_next or "fuzzy" in line
             continue
         if line.startswith("#:"):
             refs = line[2:].split()
@@ -409,6 +427,9 @@ def apply_translations(
             values = values * 2
         sources = [message.msgid, message.msgid_plural or message.msgid]
         problem = None
+        if not values or any(not str(v).strip() for v in values):
+            rejected.append({"key": key, "reason": "empty translation"})
+            continue
         for i, text in enumerate(values):
             problem = check_translation(sources[min(i, 1)], text)
             if problem:
@@ -474,7 +495,7 @@ def compile_mo(addon_dir: Path, language: str) -> dict[str, object]:
 
 
 def manifest_translation_path(addon_dir: Path, language: str) -> Path:
-    return addon_dir / "locale" / check_language(language) / "manifest.ini"
+    return _confined(addon_dir, addon_dir / "locale" / check_language(language) / "manifest.ini")
 
 
 def status(addon_dir: Path, language: str) -> dict[str, object]:

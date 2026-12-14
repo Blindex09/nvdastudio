@@ -107,3 +107,59 @@ def test_po_com_aspas_e_quebras_de_linha_faz_ida_e_volta(addon):
 def test_codigo_de_idioma_invalido(code):
     with pytest.raises(i18n.I18nError):
         i18n.check_language(code)
+
+
+def test_porcentagem_seguida_de_palavra_nao_e_placeholder():
+    assert i18n.check_translation("100% ready", "100% pronto") is None
+    assert i18n.check_translation("50% done", "50% concluído") is None
+    assert i18n.check_translation("%d files", "%d arquivos") is None
+    assert i18n.check_translation("%d files", "arquivos") is not None
+
+
+def test_po_com_retorno_de_carro_faz_ida_e_volta():
+    assert "\\r" in i18n._escape("a\r\nb") and "\r" not in i18n._escape("a\r\nb")
+    _, msgs = i18n.parse_po('msgid "a"\nmsgstr "x\\ry"\n')
+    assert msgs[0].msgstr == ["x\ry"]
+
+
+def test_fuzzy_sobrevive_a_varias_linhas_de_flags():
+    po = 'msgid ""\nmsgstr ""\n\n#, fuzzy\n#, python-brace-format\nmsgid "Open {n}"\nmsgstr "Abrir {n}"\n'
+    assert i18n.parse_po(po)[1][-1].fuzzy is True
+
+
+def test_traducao_vazia_e_rejeitada(addon):
+    i18n.sync_po(addon, "pt_BR")
+    for empty in ([], "", ["  "]):
+        out = i18n.apply_translations(addon, "pt_BR", {"Hello {name}": empty})
+        assert out["applied"] == 0 and out["rejected"][0]["reason"] == "empty translation"
+
+
+def test_underscore_local_nao_conta_como_setup(tmp_path):
+    folder = tmp_path / "B"
+    (folder / "globalPlugins" / "B").mkdir(parents=True)
+    (folder / "globalPlugins" / "B" / "__init__.py").write_text(
+        'def f():\n    for _ in range(3):\n        pass\ndef g():\n    return _("Hello")\n', encoding="utf-8"
+    )
+    assert i18n.modules_without_translation_setup(folder) == ["globalPlugins/B/__init__.py"]
+
+
+def test_underscore_de_modulo_conta_como_setup(tmp_path):
+    folder = tmp_path / "C"
+    (folder / "globalPlugins" / "C").mkdir(parents=True)
+    (folder / "globalPlugins" / "C" / "__init__.py").write_text(
+        'from gettext import gettext as _\nx = _("Hello")\n', encoding="utf-8"
+    )
+    assert i18n.modules_without_translation_setup(folder) == []
+
+
+def test_po_via_symlink_para_fora_e_recusado(addon, tmp_path):
+    outside = tmp_path / "fora.po"
+    outside.write_text("x", encoding="utf-8")
+    d = addon / "locale" / "pt_BR"
+    d.mkdir(parents=True)
+    try:
+        (d / "LC_MESSAGES").symlink_to(tmp_path, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks not permitted on this machine")
+    with pytest.raises(i18n.I18nError):
+        i18n.po_path(addon, "pt_BR")

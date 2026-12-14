@@ -439,7 +439,7 @@ def build_server(workspace: Workspace | None = None) -> FastMCP:
             if manifest_summary or manifest_description:
                 lines = []
                 if manifest_summary:
-                    lines.append(f'summary = "{manifest_summary.replace(chr(34), chr(39))}"')
+                    lines.append(f'summary = "{" ".join(manifest_summary.split()).replace(chr(34), chr(39))}"')
                 if manifest_description:
                     lines.append(f'description = "{" ".join(manifest_description.split()).replace(chr(34), chr(39))}"')
                 rel = i18n.manifest_translation_path(base, language).relative_to(base).as_posix()
