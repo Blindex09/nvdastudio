@@ -18,11 +18,7 @@ from .attachments import AttachedAddon
 
 addonHandler.initTranslation()
 
-_PROVIDER_ORDER = (
-	cli_manager.PROVIDER_CLAUDE,
-	cli_manager.PROVIDER_CODEX,
-	cli_manager.PROVIDER_OLLAMA,
-)
+_CLAUDE_NAME = "Claude"
 
 
 class NVDAStudioDialog(wx.Dialog):
@@ -34,7 +30,7 @@ class NVDAStudioDialog(wx.Dialog):
 		super().__init__(parent, title=title, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self._on_close_cb = on_close
 		self._runner = AgentRunner()
-		self._status: cli_manager.ProviderStatus | None = None
+		self._status: cli_manager.ClaudeStatus | None = None
 		self._session_id: str | None = None
 		self._attachments: list[AttachedAddon] = []
 		self._active_question: str = ""
@@ -45,51 +41,32 @@ class NVDAStudioDialog(wx.Dialog):
 
 		main_sizer = wx.BoxSizer(wx.VERTICAL)
 
-		provider_row = wx.BoxSizer(wx.HORIZONTAL)
-		# Translators: Label for the AI provider selector
-		provider_lbl = wx.StaticText(self, label=_("Provider:"))
-		provider_row.Add(provider_lbl, flag=wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, border=8)
-
-		# Translators: Choice label for Claude Code CLI
-		choice_claude = _("Claude (Claude subscription)")
-		# Translators: Choice label for OpenAI Codex CLI
-		choice_codex = _("Codex (ChatGPT subscription)")
-		# Translators: Choice label for Ollama Cloud CLI
-		choice_ollama = _("Ollama Cloud (Ollama account)")
-		self._provider_choice = wx.Choice(self, choices=[choice_claude, choice_codex, choice_ollama])
-		# Translators: Accessible name for the provider selector
-		self._provider_choice.SetName(_("Select AI provider (Claude, Codex, or Ollama Cloud)"))
-		initial_provider = config_store.get_provider()
-		initial_idx = _PROVIDER_ORDER.index(initial_provider) if initial_provider in _PROVIDER_ORDER else 0
-		self._provider_choice.SetSelection(initial_idx)
-		self._provider_choice.Bind(wx.EVT_CHOICE, self._on_provider_changed)
-		provider_row.Add(self._provider_choice, proportion=1, flag=wx.RIGHT, border=8)
-
+		status_row = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Button to re-check CLI installation and login status
 		refresh_label = _("&Refresh status")
 		self._refresh_btn = wx.Button(self, wx.ID_ANY, label=refresh_label)
 		# Translators: Accessible name for the refresh status button
 		self._refresh_btn.SetName(_("Refresh installation and sign-in status"))
 		self._refresh_btn.Bind(wx.EVT_BUTTON, lambda _e: self._probe_async())
-		provider_row.Add(self._refresh_btn)
-		main_sizer.Add(provider_row, flag=wx.ALL | wx.EXPAND, border=10)
+		status_row.Add(self._refresh_btn)
+		main_sizer.Add(status_row, flag=wx.ALL | wx.EXPAND, border=10)
 
 		# Translators: Initial status shown while checking the selected CLI
-		self._status_label = wx.StaticText(self, label=_("Checking selected provider..."))
+		self._status_label = wx.StaticText(self, label=_("Checking Claude..."))
 		main_sizer.Add(self._status_label, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, border=10)
 
 		onboarding_row = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Button to install the selected CLI automatically
 		self._install_btn = wx.Button(self, wx.ID_ANY, label=_("&Install now"))
 		# Translators: Accessible name for the install CLI button
-		self._install_btn.SetName(_("Install selected provider and add to PATH"))
+		self._install_btn.SetName(_("Install Claude and add to PATH"))
 		self._install_btn.Bind(wx.EVT_BUTTON, self._on_install)
 		onboarding_row.Add(self._install_btn, flag=wx.RIGHT, border=8)
 
 		# Translators: Button to sign in to the selected CLI in the browser
 		self._login_btn = wx.Button(self, wx.ID_ANY, label=_("&Connect account"))
 		# Translators: Accessible name for the sign in button
-		self._login_btn.SetName(_("Connect selected provider account in browser"))
+		self._login_btn.SetName(_("Connect Claude account in browser"))
 		self._login_btn.Bind(wx.EVT_BUTTON, self._on_login)
 		onboarding_row.Add(self._login_btn)
 		main_sizer.Add(onboarding_row, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=10)
@@ -188,45 +165,18 @@ class NVDAStudioDialog(wx.Dialog):
 		self._set_controls_state(installed=False, logged_in=False, busy=True)
 		self._probe_async()
 
-	def _selected_provider(self) -> str:
-		idx = self._provider_choice.GetSelection()
-		if 0 <= idx < len(_PROVIDER_ORDER):
-			return _PROVIDER_ORDER[idx]
-		return cli_manager.PROVIDER_CLAUDE
-
-	def _provider_display_name(self, provider: str) -> str:
-		if provider == cli_manager.PROVIDER_CLAUDE:
-			return "Claude"
-		if provider == cli_manager.PROVIDER_OLLAMA:
-			return "Ollama Cloud"
-		return "Codex"
-
-	def _install_confirmation_message(self, provider: str, name: str) -> str:
-		if provider == cli_manager.PROVIDER_CLAUDE:
-			# Translators: Confirmation message before running the official Claude Code installer
-			return _(
-				"This will download and run the official {name} installer (https://claude.ai/install.ps1) "
-				"and add its folder to your Windows User PATH.\n\nDo you want to continue?"
-			).format(name=name)
-		if provider == cli_manager.PROVIDER_OLLAMA:
-			# Translators: Confirmation message before running the official Ollama Cloud installer
-			return _(
-				"This will download and run the official {name} installer (https://ollama.com/install.ps1), "
-				"install an auxiliary agent CLI (Claude Code) if needed, and update your Windows User PATH.\n\n"
-				"Do you want to continue?"
-			).format(name=name)
-		# Translators: Confirmation message before running the official Codex CLI installer
+	def _install_confirmation_message(self) -> str:
+		# Translators: Confirmation message before running the official Claude Code installer
 		return _(
-			"This will install the official {name} CLI (@openai/codex via npm, or https://chatgpt.com/codex/install.ps1) "
+			"This will download and run the official {name} installer (https://claude.ai/install.ps1) "
 			"and add its folder to your Windows User PATH.\n\nDo you want to continue?"
-		).format(name=name)
+		).format(name=_CLAUDE_NAME)
 
 	def _set_controls_state(self, *, installed: bool, logged_in: bool, busy: bool) -> None:
 		self._busy = busy
 		ready = installed and logged_in
 		has_attachments = bool(self._attachments)
 		has_options = bool(self._question_buttons)
-		self._provider_choice.Enable(not busy)
 		self._refresh_btn.Enable(not busy)
 		self._install_btn.Show(not installed)
 		self._install_btn.Enable((not installed) and (not busy))
@@ -317,35 +267,24 @@ class NVDAStudioDialog(wx.Dialog):
 				return
 		event.Skip()
 
-	def _on_provider_changed(self, event: wx.CommandEvent) -> None:
-		provider = self._selected_provider()
-		config_store.set_provider(provider)
-		self._session_id = None
-		self._clear_question_options()
-		self._probe_async()
-
 	def _probe_async(self) -> None:
-		provider = self._selected_provider()
-		name = self._provider_display_name(provider)
-		ollama_signed_in = config_store.is_ollama_signed_in()
+		name = _CLAUDE_NAME
 		# Translators: Status message while probing CLI installation and login
 		self._status_label.SetLabel(_("Checking whether {name} is installed and signed in...").format(name=name))
 		self._set_controls_state(installed=False, logged_in=False, busy=True)
 
 		def _worker() -> None:
-			status = cli_manager.probe_provider(provider, ollama_signed_in=ollama_signed_in)
+			status = cli_manager.probe_claude()
 			if not self._closing:
 				wx.CallAfter(self._apply_status, status)
 
 		threading.Thread(target=_worker, daemon=True).start()
 
-	def _apply_status(self, status: cli_manager.ProviderStatus) -> None:
+	def _apply_status(self, status: cli_manager.ClaudeStatus) -> None:
 		if self._closing:
 			return
 		self._status = status
-		if status.provider == cli_manager.PROVIDER_OLLAMA and status.installed:
-			config_store.set_ollama_signed_in(status.logged_in)
-		name = self._provider_display_name(status.provider)
+		name = _CLAUDE_NAME
 		if not status.installed:
 			# Translators: Status shown when the selected CLI is not installed on the computer
 			text = _("{name} is not installed. Press Install now to download and add it to PATH.").format(name=name)
@@ -376,11 +315,10 @@ class NVDAStudioDialog(wx.Dialog):
 		ui.message(text)
 
 	def _on_install(self, event: wx.CommandEvent) -> None:
-		provider = self._selected_provider()
-		name = self._provider_display_name(provider)
+		name = _CLAUDE_NAME
 		# Translators: Title of the confirmation dialog before installing an external CLI
 		confirm_title = _("Confirm {name} installation").format(name=name)
-		confirm_msg = self._install_confirmation_message(provider, name)
+		confirm_msg = self._install_confirmation_message()
 		if MessageDialog.confirm(confirm_msg, confirm_title, parent=self) != ReturnCode.OK:
 			# Translators: Spoken and displayed when the user cancels CLI installation
 			cancel_msg = _("Installation cancelled.")
@@ -395,30 +333,29 @@ class NVDAStudioDialog(wx.Dialog):
 		ui.message(msg)
 
 		def _worker() -> None:
-			res = cli_manager.install_cli(provider)
+			res = cli_manager.install_cli()
 			if not self._closing:
-				wx.CallAfter(self._after_install, provider, res)
+				wx.CallAfter(self._after_install, res)
 
 		threading.Thread(target=_worker, daemon=True).start()
 
-	def _after_install(self, provider: str, result: cli_manager.ActionResult) -> None:
+	def _after_install(self, result: cli_manager.ActionResult) -> None:
 		if self._closing:
 			return
-		name = self._provider_display_name(provider)
+		name = _CLAUDE_NAME
 		if result.ok:
 			# Translators: Spoken when CLI installation completes successfully
 			ui.message(_("{name} installed and configured in PATH.").format(name=name))
 			self._probe_async()
 			return
-		spoken = error_messages.format_error(result.message, provider=provider, context="install", translate=_)
+		spoken = error_messages.format_error(result.message, context="install", translate=_)
 		self._status_label.SetLabel(spoken)
 		self._set_controls_state(installed=False, logged_in=False, busy=False)
 		self._install_btn.SetFocus()
 		ui.message(spoken)
 
 	def _on_login(self, event: wx.CommandEvent) -> None:
-		provider = self._selected_provider()
-		name = self._provider_display_name(provider)
+		name = _CLAUDE_NAME
 		binary = self._status.binary_path if self._status else ""
 		# Translators: Status and speech message while signing in via browser
 		msg = _("Opening {name} sign-in in your browser. Complete login to unlock the session...").format(name=name)
@@ -427,24 +364,22 @@ class NVDAStudioDialog(wx.Dialog):
 		ui.message(msg)
 
 		def _worker() -> None:
-			res = cli_manager.login_cli(provider, binary)
+			res = cli_manager.login_cli(binary)
 			if not self._closing:
-				wx.CallAfter(self._after_login, provider, res)
+				wx.CallAfter(self._after_login, res)
 
 		threading.Thread(target=_worker, daemon=True).start()
 
-	def _after_login(self, provider: str, result: cli_manager.ActionResult) -> None:
+	def _after_login(self, result: cli_manager.ActionResult) -> None:
 		if self._closing:
 			return
 		if result.ok:
-			if provider == cli_manager.PROVIDER_OLLAMA:
-				config_store.set_ollama_signed_in(True)
-			name = self._provider_display_name(provider)
+			name = _CLAUDE_NAME
 			# Translators: Spoken when CLI browser sign-in completes successfully
 			ui.message(_("{name} account connected successfully.").format(name=name))
 			self._probe_async()
 			return
-		spoken = error_messages.format_error(result.message, provider=provider, context="login", translate=_)
+		spoken = error_messages.format_error(result.message, context="login", translate=_)
 		self._status_label.SetLabel(spoken)
 		self._set_controls_state(installed=True, logged_in=False, busy=False)
 		self._login_btn.SetFocus()
@@ -574,7 +509,6 @@ class NVDAStudioDialog(wx.Dialog):
 		else:
 			history_text = user_answer
 
-		provider = self._status.provider
 		binary = self._status.binary_path
 		python_exe, mcp_src, workspace = config_store.resolve_mcp_settings()
 		enable_subagent_review = config_store.is_subagent_review_enabled()
@@ -594,7 +528,6 @@ class NVDAStudioDialog(wx.Dialog):
 
 		def _worker() -> None:
 			res = self._runner.run_turn(
-				provider,
 				binary,
 				full_prompt,
 				session_id=session_id,
@@ -607,11 +540,11 @@ class NVDAStudioDialog(wx.Dialog):
 				is_question_answer=is_question_answer,
 			)
 			if not self._closing:
-				wx.CallAfter(self._after_turn, provider, res)
+				wx.CallAfter(self._after_turn, res)
 
 		threading.Thread(target=_worker, daemon=True).start()
 
-	def _after_turn(self, provider: str, result: TurnResult) -> None:
+	def _after_turn(self, result: TurnResult) -> None:
 		if self._closing:
 			return
 		if result.session_id:
@@ -637,18 +570,13 @@ class NVDAStudioDialog(wx.Dialog):
 				self._prompt_ctrl.SetFocus()
 				wx.CallAfter(ui.message, parsed.clean_reply)
 		else:
-			spoken = error_messages.format_error(result.error, provider=provider, context="turn", translate=_)
+			spoken = error_messages.format_error(result.error, context="turn", translate=_)
 			history_text = error_messages.format_history_error(spoken, result.error, translate=_)
 			# Translators: Prefix for errors shown in session history
 			self._append_history(_("Error"), history_text)
 			self._status_label.SetLabel(spoken)
-			if provider == cli_manager.PROVIDER_OLLAMA and error_messages.is_auth_error(result.error):
-				config_store.set_ollama_signed_in(False)
-				self._set_controls_state(installed=True, logged_in=False, busy=False)
-				self._login_btn.SetFocus()
-			else:
-				self._set_controls_state(installed=True, logged_in=True, busy=False)
-				self._prompt_ctrl.SetFocus()
+			self._set_controls_state(installed=True, logged_in=True, busy=False)
+			self._prompt_ctrl.SetFocus()
 			ui.message(spoken)
 
 	def _on_cancel(self, event: wx.CommandEvent) -> None:
@@ -681,27 +609,8 @@ class NVDAStudioSettingsPanel(SettingsPanel):
 	title = _("NVDA Studio")
 
 	def makeSettings(self, settingsSizer: wx.Sizer) -> None:
-		"""Builds accessible settings controls for provider and MCP paths."""
+		"""Builds accessible settings controls for the MCP paths and review option."""
 		helper = guiHelper.BoxSizerHelper(self, sizer=settingsSizer)
-
-		# Translators: Label for default provider setting
-		provider_label = _("Default provider:")
-		# Translators: Choice label for Claude
-		choice_claude = _("Claude (Claude subscription)")
-		# Translators: Choice label for Codex
-		choice_codex = _("Codex (ChatGPT subscription)")
-		# Translators: Choice label for Ollama Cloud
-		choice_ollama = _("Ollama Cloud (Ollama account)")
-		self._provider_choice = helper.addLabeledControl(
-			provider_label,
-			wx.Choice,
-			choices=[choice_claude, choice_codex, choice_ollama],
-		)
-		# Translators: Accessible name for default provider choice in settings
-		self._provider_choice.SetName(_("Default NVDA Studio provider"))
-		saved_provider = config_store.get_provider()
-		saved_idx = _PROVIDER_ORDER.index(saved_provider) if saved_provider in _PROVIDER_ORDER else 0
-		self._provider_choice.SetSelection(saved_idx)
 
 		# Translators: Label for custom Python executable path
 		python_label = _("Python executable (empty = automatic):")
@@ -743,9 +652,6 @@ class NVDAStudioSettingsPanel(SettingsPanel):
 
 	def onSave(self) -> None:
 		"""Persists settings when the user saves NVDA Settings."""
-		idx = self._provider_choice.GetSelection()
-		chosen = _PROVIDER_ORDER[idx] if 0 <= idx < len(_PROVIDER_ORDER) else cli_manager.PROVIDER_CLAUDE
-		config_store.set_provider(chosen)
 		config_store.set_python_executable(self._python_ctrl.GetValue())
 		config_store.set_mcp_src_path(self._src_ctrl.GetValue())
 		config_store.set_workspace_path(self._ws_ctrl.GetValue())

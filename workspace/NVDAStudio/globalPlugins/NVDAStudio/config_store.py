@@ -12,16 +12,12 @@ from typing import Any
 import config
 
 SECTION = "NVDAStudio"
-VALID_PROVIDERS = ("claude", "codex", "ollama")
-DEFAULT_PROVIDER = "claude"
 
 CONF_SPEC: dict[str, str] = {
-	"provider": f'option("claude", "codex", "ollama", default="{DEFAULT_PROVIDER}")',
 	"pythonExecutable": 'string(default="")',
 	"mcpSrcPath": 'string(default="")',
 	"workspacePath": 'string(default="")',
 	"enableSubagentReview": "boolean(default=False)",
-	"ollamaSignedIn": "boolean(default=False)",
 }
 
 
@@ -41,28 +37,6 @@ def _read_section() -> Any:
 		return config.conf[SECTION]
 	except (AttributeError, TypeError, KeyError, RuntimeError):
 		return {}
-
-
-def get_provider() -> str:
-	"""Returns the selected agent provider ('claude' or 'codex')."""
-	section = _read_section()
-	try:
-		value = section["provider"]
-	except (AttributeError, TypeError, KeyError):
-		return DEFAULT_PROVIDER
-	if isinstance(value, str) and value in VALID_PROVIDERS:
-		return value
-	return DEFAULT_PROVIDER
-
-
-def set_provider(provider: str) -> None:
-	"""Persists the selected agent provider."""
-	chosen = provider if provider in VALID_PROVIDERS else DEFAULT_PROVIDER
-	section = _read_section()
-	try:
-		section["provider"] = chosen
-	except (AttributeError, TypeError, KeyError):
-		pass
 
 
 def _get_str(key: str) -> str:
@@ -176,25 +150,6 @@ def set_subagent_review_enabled(enabled: bool) -> None:
 	section = _read_section()
 	try:
 		section["enableSubagentReview"] = bool(enabled)
-	except (AttributeError, TypeError, KeyError):
-		pass
-
-
-def is_ollama_signed_in() -> bool:
-	"""Returns whether the user has completed Ollama Cloud browser sign-in."""
-	section = _read_section()
-	try:
-		value = section["ollamaSignedIn"]
-	except (AttributeError, TypeError, KeyError):
-		return False
-	return value if isinstance(value, bool) else False
-
-
-def set_ollama_signed_in(signed_in: bool) -> None:
-	"""Persists whether Ollama Cloud browser sign-in has been completed."""
-	section = _read_section()
-	try:
-		section["ollamaSignedIn"] = bool(signed_in)
 	except (AttributeError, TypeError, KeyError):
 		pass
 

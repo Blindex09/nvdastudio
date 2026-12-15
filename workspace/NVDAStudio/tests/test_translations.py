@@ -40,7 +40,7 @@ class TestTranslations(unittest.TestCase):
 	def test_all_ui_strings_are_translated_in_mo(self) -> None:
 		trans = _load_pt_br_translations()
 		missing: list[str] = []
-		for fname in ("__init__.py", "dialogs.py"):
+		for fname in ("__init__.py", "dialogs.py", "cli_manager.py"):
 			tree = ast.parse((_PKG_DIR / fname).read_text(encoding="utf-8"))
 			for node in ast.walk(tree):
 				if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_":
@@ -64,7 +64,7 @@ class TestTranslations(unittest.TestCase):
 								translated = trans._catalog.get(val.value)  # type: ignore[attr-defined]
 								if not isinstance(translated, str) or not translated.strip():
 									missing.append(f"_EMPTY_FALLBACKS: {val.value!r}")
-			if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("tr", "translate"):
+			if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("tr", "translate", "N_"):
 				if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
 					msgid = node.args[0].value
 					translated = trans._catalog.get(msgid)  # type: ignore[attr-defined]
@@ -74,8 +74,8 @@ class TestTranslations(unittest.TestCase):
 
 	def test_format_error_renders_pt_br_via_mo_catalog(self) -> None:
 		trans = _load_pt_br_translations()
-		msg = error_messages.format_error("401 Unauthorized: token expired", provider="codex", translate=trans.gettext)
-		self.assertIn("autenticação do Codex", msg)
+		msg = error_messages.format_error("401 Unauthorized: token expired", translate=trans.gettext)
+		self.assertIn("autenticação do Claude", msg)
 		self.assertIn("Conectar conta", msg)
 
 

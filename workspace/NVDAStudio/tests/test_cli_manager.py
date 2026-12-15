@@ -27,7 +27,7 @@ _spec.loader.exec_module(cli_manager)
 
 
 class TestCliManager(unittest.TestCase):
-	"""Tests for Claude/Codex detection, auth status parsers, and MCP runtime preparation."""
+	"""Tests for Claude detection, auth status parsers, and MCP runtime preparation."""
 
 	def test_parse_claude_auth_logged_in(self) -> None:
 		ok, info = cli_manager.parse_claude_auth_status(
@@ -43,55 +43,31 @@ class TestCliManager(unittest.TestCase):
 		ok_bad, _ = cli_manager.parse_claude_auth_status("not json", 1)
 		self.assertFalse(ok_bad)
 
-	def test_parse_codex_auth_status(self) -> None:
-		ok, info = cli_manager.parse_codex_auth_status("", "Logged in using ChatGPT", 0)
-		self.assertTrue(ok)
-		self.assertIn("Logged in", info)
-
-		ok_fail, _ = cli_manager.parse_codex_auth_status("Not logged in", "", 1)
-		self.assertFalse(ok_fail)
-
 	def test_find_cli_binary_uses_shutil_which(self) -> None:
 		with patch.object(cli_manager.shutil, "which", side_effect=lambda name: f"/usr/local/bin/{name}"):
-			self.assertEqual(cli_manager.find_cli_binary("claude"), "/usr/local/bin/claude")
-			self.assertEqual(cli_manager.find_cli_binary("ollama"), "/usr/local/bin/ollama")
+			self.assertEqual(cli_manager.find_cli_binary(), "/usr/local/bin/claude")
 
-	def test_parse_ollama_me_response_and_live_probe_fallback(self) -> None:
-		self.assertEqual(
-			cli_manager.parse_ollama_me_response('{"email": "dev@example.com"}', 200),
-			(True, "dev@example.com"),
-		)
-		self.assertEqual(
-			cli_manager.parse_ollama_me_response('{"user": {"username": "exampleuser"}}', 200),
-			(True, "exampleuser"),
-		)
-		self.assertEqual(cli_manager.parse_ollama_me_response("{}", 401), (False, ""))
+	def test_probe_claude_reports_missing_cli(self) -> None:
+		with patch.object(cli_manager, "find_cli_binary", return_value=None):
+			status = cli_manager.probe_claude()
+		self.assertFalse(status.installed)
+		self.assertFalse(status.logged_in)
 
-	def test_probe_provider_ollama_requires_engine_and_tracks_signin(self) -> None:
-		ver_ok = subprocess.CompletedProcess(args=["ollama", "--version"], returncode=0, stdout="ollama version 0.40.2", stderr="")
+	def test_probe_claude_reads_login_state(self) -> None:
+		def fake_run(cmd: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+			if "auth" in cmd:
+				return subprocess.CompletedProcess(cmd, 0, '{"loggedIn": true, "email": "dev@example.com"}', "")
+			return subprocess.CompletedProcess(cmd, 0, "2.0.0 (Claude Code)", "")
+
 		with (
-			patch.object(cli_manager, "find_cli_binary", return_value=r"C:\Ollama\ollama.exe"),
-			patch.object(cli_manager, "find_ollama_agent_engine", return_value=("claude", r"C:\claude.exe")),
-			patch.object(cli_manager, "_run_hidden", return_value=ver_ok),
+			patch.object(cli_manager, "find_cli_binary", return_value=r"C:\claude.exe"),
+			patch.object(cli_manager, "_run_hidden", side_effect=fake_run),
 			patch.object(cli_manager, "ensure_dir_in_user_path", return_value=True),
 		):
-			with patch.object(cli_manager, "check_ollama_cloud_auth", return_value=(True, "dev@example.com")):
-				out_live = cli_manager.probe_provider("ollama", ollama_signed_in=False)
-			with patch.object(cli_manager, "check_ollama_cloud_auth", return_value=(False, "")):
-				out_denied = cli_manager.probe_provider("ollama", ollama_signed_in=True)
-			with patch.object(cli_manager, "check_ollama_cloud_auth", return_value=(None, "")):
-				out_fallback = cli_manager.probe_provider("ollama", ollama_signed_in=True)
-
-		self.assertTrue(out_live.installed)
-		self.assertTrue(out_live.logged_in)
-		self.assertEqual(out_live.account_info, "dev@example.com")
-		self.assertFalse(out_denied.logged_in)
-		self.assertEqual(out_denied.account_info, "")
-		self.assertTrue(out_fallback.logged_in)
-		self.assertEqual(out_fallback.account_info, "ollama.com")
-
-	def test_find_cli_binary_returns_none_for_unknown_provider(self) -> None:
-		self.assertIsNone(cli_manager.find_cli_binary("other"))
+			status = cli_manager.probe_claude()
+		self.assertTrue(status.installed)
+		self.assertTrue(status.logged_in)
+		self.assertEqual(status.account_info, "dev@example.com")
 
 	def test_run_hidden_defaults_cwd_to_home(self) -> None:
 		ok_proc = subprocess.CompletedProcess(args=["python"], returncode=0, stdout="", stderr="")

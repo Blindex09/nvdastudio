@@ -8,12 +8,25 @@ from typing import Callable
 _SERVER_CODE_RE = re.compile(r"\b(500|502|503|504)\b")
 _HTTP_OR_EXIT_RE = re.compile(r"\b(4\d{2}|5\d{2})\b")
 
+def _identity(text: str) -> str:
+	return text
+
+
+_ = _identity
+N_ = _identity
+
+
 _EMPTY_FALLBACKS = {
-	"install": "Could not complete the {label} installation. Check your internet connection and try again.",
-	"login": "Could not complete sign-in for {label}. Try clicking Connect account again.",
-	"attach": "Could not attach the selected add-on. Check that the file exists and try again.",
-	"probe": "Could not check the status of {label} right now.",
-	"turn": "Could not complete your request with {label}. Please try again shortly.",
+	# Translators: Fallback error when Claude installation fails without details
+	"install": N_("Could not complete the {label} installation. Check your internet connection and try again."),
+	# Translators: Fallback error when Claude sign-in fails without details
+	"login": N_("Could not complete sign-in for {label}. Try clicking Connect account again."),
+	# Translators: Fallback error when attaching an add-on fails without details
+	"attach": N_("Could not attach the selected add-on. Check that the file exists and try again."),
+	# Translators: Fallback error when probing Claude status fails without details
+	"probe": N_("Could not check the status of {label} right now."),
+	# Translators: Fallback error when a request fails without details
+	"turn": N_("Could not complete your request with {label}. Please try again shortly."),
 }
 
 _GENERIC_TECH_MARKERS = (
@@ -37,50 +50,7 @@ _GENERIC_TECH_MARKERS = (
 )
 
 
-def _identity(text: str) -> str:
-	return text
-
-
-def _provider_label(provider: str, translate: Callable[[str], str] = _identity) -> str:
-	"""Returns a human-friendly provider label."""
-	normalized = (provider or "").strip().lower()
-	if normalized == "claude":
-		return "Claude"
-	if normalized == "codex":
-		return "Codex"
-	if normalized == "ollama":
-		return "Ollama Cloud"
-	return translate("agent")
-
-
-def is_auth_error(raw_error: str) -> bool:
-	"""Returns True when raw_error indicates expired, missing, or rejected authentication."""
-	lower = (raw_error or "").strip().lower()
-	if not lower:
-		return False
-	return _has_any(
-		lower,
-		(
-			"401",
-			"403",
-			"unauthorized",
-			"forbidden",
-			"invalid_api_key",
-			"invalid api key",
-			"authentication_error",
-			"authentication failed",
-			"not logged in",
-			"not signed in",
-			"ollama signin",
-			"login required",
-			"token expired",
-			"session expired",
-			"please log in",
-			"re-authenticate",
-			"invalid_token",
-			"permission_error",
-		),
-	)
+_LABEL = "Claude"
 
 
 def _has_any(lower: str, needles: tuple[str, ...]) -> bool:
@@ -90,13 +60,12 @@ def _has_any(lower: str, needles: tuple[str, ...]) -> bool:
 def format_error(
 	raw_error: str,
 	*,
-	provider: str = "",
 	context: str = "",
 	translate: Callable[[str], str] | None = None,
 ) -> str:
 	"""Translates technical CLI, MCP, system, or API errors into clear user-facing messages."""
 	tr = translate or _identity
-	label = _provider_label(provider, tr)
+	label = _LABEL
 	text = (raw_error or "").strip()
 	ctx = (context or "turn").strip().lower()
 	if not text:
@@ -106,7 +75,8 @@ def format_error(
 	lower = text.lower()
 
 	if _has_any(lower, ("cancelada pelo usuário", "cancelled", "canceled")):
-		return tr("Operation cancelled.")
+		# Translators: Message when the user cancels a running operation
+		return tr(N_("Operation cancelled."))
 
 	if _has_any(
 		lower,
@@ -119,11 +89,11 @@ def format_error(
 			"does not have access to claude code",
 		),
 	):
-		return tr(
+		# Translators: Error when Claude account lacks subscription access to Claude Code
+		return tr(N_(
 			"Your current Claude account does not have subscription access to Claude Code. "
-			"Use an account with a Pro or Max plan, an Anthropic Console API key, "
-			"or switch the provider to Codex in NVDA Studio."
-		)
+			"Use an account with a Pro or Max plan or an Anthropic Console API key."
+		))
 
 	if _has_any(
 		lower,
@@ -142,10 +112,11 @@ def format_error(
 			"billing",
 		),
 	):
-		return tr(
+		# Translators: Error when the Claude account hits quota or billing limits
+		return tr(N_(
 			"Your {label} account usage limit or credits have been reached. "
-			"Wait for renewal, check your plan, or switch providers in NVDA Studio."
-		).format(label=label)
+			"Wait for renewal or check your plan."
+		)).format(label=label)
 
 	if _has_any(
 		lower,
@@ -159,10 +130,11 @@ def format_error(
 			"at capacity",
 		),
 	):
-		return tr(
+		# Translators: Error when Claude is overloaded or rate-limited
+		return tr(N_(
 			"The {label} service is temporarily overloaded or reached its requests-per-minute limit. "
 			"Please wait a moment and try again."
-		).format(label=label)
+		)).format(label=label)
 
 	if _has_any(
 		lower,
@@ -177,7 +149,6 @@ def format_error(
 			"authentication failed",
 			"not logged in",
 			"not signed in",
-			"ollama signin",
 			"login required",
 			"token expired",
 			"session expired",
@@ -187,24 +158,11 @@ def format_error(
 			"permission_error",
 		),
 	):
-		return tr(
+		# Translators: Error when Claude authentication expires or fails
+		return tr(N_(
 			"Your {label} authentication has expired or was rejected. "
-			"Click Connect account to sign in again, or switch providers in NVDA Studio."
-		).format(label=label)
-
-	if _has_any(
-		lower,
-		(
-			"could not connect to a running ollama",
-			"serviço do ollama cloud",
-			"failed to connect to ollama",
-			"11434",
-		),
-	):
-		return tr(
-			"Could not start or connect to the background Ollama Cloud service. "
-			"Please try again shortly."
-		)
+			"Click Connect account to sign in again."
+		)).format(label=label)
 
 	if _has_any(
 		lower,
@@ -219,13 +177,15 @@ def format_error(
 			"payload too large",
 		),
 	):
-		return tr(
+		# Translators: Error when the conversation exceeds the model context window
+		return tr(N_(
 			"The current conversation has grown too long for {label}. "
 			"Click New session to clear the history and try again."
-		).format(label=label)
+		)).format(label=label)
 
 	if _has_any(lower, ("model_not_found", "model not found", "unsupported model")):
-		return tr("The configured model in {label} is currently unavailable for your account.").format(label=label)
+		# Translators: Error when the selected model is unavailable
+		return tr(N_("The configured model in {label} is currently unavailable for your account.")).format(label=label)
 
 	if (
 		_has_any(
@@ -241,10 +201,11 @@ def format_error(
 		)
 		or _SERVER_CODE_RE.search(lower)
 	):
-		return tr(
+		# Translators: Error when Claude servers return a 5xx error
+		return tr(N_(
 			"The {label} servers are temporarily unavailable. "
 			"Please wait a moment and try again."
-		).format(label=label)
+		)).format(label=label)
 
 	if _has_any(
 		lower,
@@ -273,24 +234,27 @@ def format_error(
 			"socket hang up",
 		),
 	):
-		return tr(
+		# Translators: Error when network connectivity fails
+		return tr(N_(
 			"Could not connect to the internet or the {label} server. "
 			"Check your network connection and try again."
-		).format(label=label)
+		)).format(label=label)
 
 	if _has_any(lower, ("tempo esgotado", "timed out", "timeout", "deadline exceeded")):
-		return tr(
+		# Translators: Error when the request times out
+		return tr(N_(
 			"The request timed out before {label} finished responding. "
 			"Try again or break your request into smaller steps."
-		).format(label=label)
+		)).format(label=label)
 
-	if "python não encontrado" in lower or (
+	if "python não encontrado" in lower or "python not found" in lower or (
 		"python" in lower and _has_any(lower, ("winerror 2", "file not found", "not recognized"))
 	):
-		return tr(
+		# Translators: Error when Python executable cannot be found
+		return tr(N_(
 			"Could not find Python required to start the internal NVDA Studio server. "
 			"Check the Python path in NVDA Preferences, Settings, NVDA Studio."
-		)
+		))
 
 	if _has_any(
 		lower,
@@ -303,20 +267,23 @@ def format_error(
 			"python312.dll",
 			"nvdastudio_mcp",
 			"dependência mcp",
+			"mcp dependency",
 			"servidor mcp",
 			"mcp server",
 			"traceback (most recent call last)",
 		),
 	):
-		return tr(
+		# Translators: Error when starting the internal MCP server or importing dependencies fails
+		return tr(N_(
 			"An internal error occurred while starting the NVDA Studio server or loading Python dependencies. "
 			"Check Python in NVDA Preferences, Settings, NVDA Studio, and try again."
-		)
+		))
 
 	if _has_any(
 		lower,
 		(
 			"não está instalado",
+			"is not installed",
 			"winerror 2",
 			"cannot find the file",
 			"não é reconhecido como um comando",
@@ -326,26 +293,33 @@ def format_error(
 		),
 	):
 		if ctx == "attach":
-			return tr("The selected file was not found. Check that it still exists and try attaching it again.")
-		return tr(
+			# Translators: Error when an attached file cannot be found
+			return tr(N_("The selected file was not found. Check that it still exists and try attaching it again."))
+		# Translators: Error when the Claude Code CLI is missing
+		return tr(N_(
 			"The {label} CLI application was not found on this computer. "
 			"Use the Install now button to install and configure it automatically."
-		).format(label=label)
+		)).format(label=label)
 
 	if _has_any(lower, ("winerror 5", "access is denied", "acesso negado", "permission denied", "eacces", "eperm")):
-		return tr(
+		# Translators: Error when Windows denies file or folder access
+		return tr(N_(
 			"Windows blocked access to a required file or folder. "
 			"Check the permissions of your workspace folder in NVDA Studio settings."
-		)
+		))
 
 	if ctx == "attach":
 		if text.startswith("Arquivo não encontrado"):
-			return tr("The selected file was not found.")
+			# Translators: Attachment validation error when file does not exist
+			return tr(N_("The selected file was not found."))
 		if text.startswith("O arquivo .nvda-addon"):
-			return tr("The selected .nvda-addon file is not a valid ZIP package.")
+			# Translators: Attachment validation error for corrupt or non-ZIP .nvda-addon
+			return tr(N_("The selected .nvda-addon file is not a valid ZIP package."))
 		if text.startswith("Selecione um arquivo .nvda-addon"):
-			return tr("Select a .nvda-addon file or the manifest.ini of an add-on folder.")
-		return tr("Could not attach the selected add-on. Check that the file is valid and accessible.")
+			# Translators: Attachment validation error for unsupported file type
+			return tr(N_("Select a .nvda-addon file or the manifest.ini of an add-on folder."))
+		# Translators: Generic attachment error
+		return tr(N_("Could not attach the selected add-on. Check that the file is valid and accessible."))
 
 	looks_technical = (
 		len(text) > 220
@@ -354,18 +328,22 @@ def format_error(
 	)
 	if looks_technical:
 		if ctx == "install":
-			return tr(
+			# Translators: Generic error during Claude CLI installation
+			return tr(N_(
 				"Could not complete the {label} installation. "
 				"Check your internet connection and try again."
-			).format(label=label)
+			)).format(label=label)
 		if ctx == "login":
-			return tr("Could not complete sign-in for {label}. Try clicking Connect account again.").format(label=label)
+			# Translators: Generic error during Claude sign-in
+			return tr(N_("Could not complete sign-in for {label}. Try clicking Connect account again.")).format(label=label)
 		if ctx == "probe":
-			return tr("Could not check the status of {label} right now.").format(label=label)
-		return tr(
+			# Translators: Generic error while checking Claude CLI status
+			return tr(N_("Could not check the status of {label} right now.")).format(label=label)
+		# Translators: Generic API or system error during a turn
+		return tr(N_(
 			"Could not complete your request with {label} due to an API or system error. "
 			"Check the session history for technical details or try again."
-		).format(label=label)
+		)).format(label=label)
 
 	return text
 
@@ -373,12 +351,11 @@ def format_error(
 def format_error_pt(
 	raw_error: str,
 	*,
-	provider: str = "",
 	context: str = "",
 	translate: Callable[[str], str] | None = None,
 ) -> str:
 	"""Compatibility wrapper for format_error."""
-	return format_error(raw_error, provider=provider, context=context, translate=translate)
+	return format_error(raw_error, context=context, translate=translate)
 
 
 def format_history_error(
@@ -394,7 +371,8 @@ def format_history_error(
 		compact = compact[:237].rstrip() + "..."
 	if not compact or compact == friendly_message:
 		return friendly_message
-	return tr("{friendly_message}\nTechnical detail: {detail}").format(
+	# Translators: Session history error block formatting
+	return tr(N_("{friendly_message}\nTechnical detail: {detail}")).format(
 		friendly_message=friendly_message,
 		detail=compact,
 	)
