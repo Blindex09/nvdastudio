@@ -657,7 +657,16 @@ def build_server(workspace: Workspace | None = None) -> FastMCP:
         channel: str = "stable",
         license: str = "GPL v2",
     ) -> dict[str, Any]:
-        """Generates the SHA256 and the metadata JSON to submit the package to the NVDA Add-on Store."""
+        """Prepares the official NVDA Add-on Store submission (nvaccess/addon-datastore) for a built package.
+
+        The store takes a GitHub issue form (Download URL, Source URL, Publisher, Channel,
+        License), not a file. Returns the SHA256, the form fields, `form_url` (the form
+        already filled in), `problems` (official validation rules the package or the
+        arguments break; `ready` is true only when there are none) and `next_steps`. The
+        person opens the form and submits it: this tool sends nothing. `download_url` must
+        be a permanent https direct link to the .nvda-addon, hosted by the person (for
+        example a GitHub release). Use it after addon_package. `channel` is stable, beta or dev.
+        """
 
         def run() -> dict[str, Any]:
             path = ws.package_path(package)

@@ -294,3 +294,68 @@ class TestParseVersionHelper:
         assert v["major"] == 3
         assert v["minor"] == 0
         assert v["patch"] == 0
+
+
+class TestFluxoOficialDoDatastore:
+    """Regras de docs/submitters/submissionGuide.md e jsonMetadata.md do nvaccess/addon-datastore."""
+
+    def _run(self, tmp_path, manifest=_MANIFEST_COMPLETO, **kw):
+        from nvdastudio_mcp.addon_builder import generate_store_submission
+        return generate_store_submission(_create_nvda_addon(tmp_path, manifest), **kw)
+
+    def test_addon_id_e_o_name_do_manifest(self, tmp_path):
+        manifest = _MANIFEST_COMPLETO.replace("name = MeuAddon", "name = meu_addon-2")
+        assert self._run(tmp_path, manifest)["metadata"]["addonId"] == "meu_addon-2"
+
+    def test_nome_com_caracter_invalido_vira_problema(self, tmp_path):
+        manifest = _MANIFEST_COMPLETO.replace("name = MeuAddon", "name = Meu Addon")
+        result = self._run(tmp_path, manifest)
+        assert result["ready"] is False
+        assert any("letters, numbers, underscores and hyphens" in p for p in result["problems"])
+
+    def test_valores_entre_aspas_perdem_as_aspas(self, tmp_path):
+        manifest = _MANIFEST_COMPLETO.replace(
+            "description = Addon que faz coisas incriveis para usuarios cegos.",
+            'description = "Addon com aspas."',
+        )
+        assert self._run(tmp_path, manifest)["metadata"]["description"] == "Addon com aspas."
+
+    def test_homepage_so_vem_do_manifest(self, tmp_path):
+        manifest = _MANIFEST_COMPLETO.replace("url = https://github.com/felipe/meuaddon\n", "")
+        result = self._run(tmp_path, manifest, source_url="https://github.com/x/y")
+        assert result["metadata"]["homepage"] == ""
+        assert result["metadata"]["sourceURL"] == "https://github.com/x/y"
+
+    def test_canal_invalido_e_recusado(self, tmp_path):
+        from nvdastudio_mcp.addon_builder import AddonBuilderError
+        with pytest.raises(AddonBuilderError):
+            self._run(tmp_path, channel="nightly")
+
+    def test_versao_do_addon_precisa_ser_major_minor(self, tmp_path):
+        result = self._run(tmp_path, _MANIFEST_COMPLETO.replace("1.2.3", "3"))
+        assert any("major.minor" in p for p in result["problems"])
+
+    def test_versao_nvda_fora_do_formato_vira_problema(self, tmp_path):
+        result = self._run(tmp_path, _MANIFEST_COMPLETO.replace("minimumNVDAVersion = 2026.1.1", "minimumNVDAVersion = 26.1"))
+        assert any("minimumNVDAVersion" in p for p in result["problems"])
+
+    def test_url_de_download_precisa_ser_https_e_terminar_em_nvda_addon(self, tmp_path):
+        assert any("https" in p for p in self._run(tmp_path, download_url="http://x/a.nvda-addon")["problems"])
+        assert any(".nvda-addon" in p for p in self._run(tmp_path, download_url="https://x/a.zip")["problems"])
+
+    def test_sem_url_de_download_nao_esta_pronto(self, tmp_path):
+        result = self._run(tmp_path)
+        assert result["ready"] is False
+        assert any("download URL missing" in p for p in result["problems"])
+
+    def test_tudo_certo_fica_pronto_e_gera_formulario_preenchido(self, tmp_path):
+        result = self._run(tmp_path, download_url="https://github.com/f/m/releases/download/v1/m.nvda-addon")
+        assert result["ready"] is True and result["problems"] == []
+        form = result["issue_form"]
+        assert form["publisher"] == "Felipe Dev"
+        assert form["channel"] == "stable" and form["license-name"] == "GPL v2"
+        assert form["source-url"] == "https://github.com/felipe/meuaddon"
+        assert result["form_url"].startswith(
+            "https://github.com/nvaccess/addon-datastore/issues/new?template=registerAddon.yml"
+        )
+        assert "download-url=https%3A%2F%2Fgithub.com%2Ff%2Fm" in result["form_url"]

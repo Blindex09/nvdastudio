@@ -2935,6 +2935,25 @@ def fix_addon_structure(addon_folder: str) -> list[str]:
 	return actions
 
 
+_STORE_CHANNELS = ("stable", "beta", "dev")
+_STORE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_STORE_ADDON_VERSION_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
+# Same pattern as NVDA's source/addonAPIVersion.py (ADDON_API_VERSION_REGEX).
+_NVDA_API_VERSION_RE = re.compile(r"^(0|\d{4})\.(\d)(?:\.(\d))?$")
+_STORE_FORM_URL = "https://github.com/nvaccess/addon-datastore/issues/new"
+_STORE_GUIDE_URL = "https://github.com/nvaccess/addon-datastore/blob/master/docs/submitters/submissionGuide.md"
+_GPL2_URL = "https://www.gnu.org/licenses/gpl-2.0.html"
+
+
+def _manifest_value(raw: str) -> str:
+	"""Value of a manifest.ini line without the surrounding quotes ConfigObj accepts."""
+	value = raw.strip()
+	for quote in ('"""', "'''", '"', "'"):
+		if len(value) >= 2 * len(quote) and value.startswith(quote) and value.endswith(quote):
+			return value[len(quote) : -len(quote)].strip()
+	return value
+
+
 def generate_store_submission(
 	nvda_addon_path: str,
 	source_url: str = "",
@@ -2943,30 +2962,30 @@ def generate_store_submission(
 	license_name: str = "GPL v2",
 ) -> dict:
 	"""
-	Gera SHA256 do .nvda-addon e JSON de metadados completo para submissao
-	ao NVDA Add-on Store (nvaccess/addon-datastore).
+	Prepara a submissao ao NVDA Add-on Store pelo fluxo oficial (nvaccess/addon-datastore).
 
-	Fluxo:
-	1. Le o manifest.ini do .nvda-addon (ZIP) para extrair metadados
-	2. Calcula SHA256 do arquivo .nvda-addon
-	3. Monta o JSON conforme esquema oficial do addon-datastore
+	Fonte: docs/submitters/submissionGuide.md e .github/ISSUE_TEMPLATE/registerAddon.yml.
+	A submissao e um formulario de issue do GitHub (Download URL, Source URL, Publisher,
+	Channel, License Name, License URL); o SHA256 e o JSON de metadados sao gerados pelo
+	proprio datastore a partir do .nvda-addon baixado. Aqui calculamos o que a pessoa
+	precisa para preencher o formulario, conferimos as regras de validacao oficiais e
+	devolvemos o formulario ja preenchido (form_url). Quem envia e a pessoa.
 
-	Campos obrigatorios do Add-on Store (fonte: jsonMetadata.md):
-	  addonId, channel, addonVersionNumber {major,minor,patch},
-	  displayName, publisher, description,
-	  minNVDAVersion {major,minor,patch}, lastTestedVersion {major,minor,patch},
-	  URL (download), sha256, sourceURL, license
+	Tambem grava ao lado do pacote um JSON de metadados (esquema jsonMetadata.md), so
+	como registro local: o datastore nao o recebe.
 
-	apenas le e processa arquivos — nao executa nenhum codigo.
-	Retorna: dict com campo 'json_path' (arquivo salvo), 'sha256', 'metadata'.
-	Levanta AddonBuilderError se o arquivo nao existir ou manifest invalido.
+	Apenas le e processa arquivos, nao executa codigo. Levanta AddonBuilderError se o
+	arquivo nao existir, nao tiver manifest.ini ou se o canal for invalido.
 	"""
+	if channel not in _STORE_CHANNELS:
+		raise AddonBuilderError(
+			f"[ERROR] generate_store_submission: channel must be one of {', '.join(_STORE_CHANNELS)}, got {channel!r}"
+		)
 	if not os.path.isfile(nvda_addon_path):
 		raise AddonBuilderError(
 			f"[ERROR] generate_store_submission: file not found: {nvda_addon_path}"
 		)
 
-	# 1. Calcula SHA256 do .nvda-addon
 	sha256_hash = hashlib.sha256()
 	with open(nvda_addon_path, "rb") as fh:
 		for chunk in iter(lambda: fh.read(65536), b""):
@@ -2974,16 +2993,14 @@ def generate_store_submission(
 	sha256 = sha256_hash.hexdigest()
 	_logger.info("[OK] SHA256 calculado: %s", sha256[:16] + "...")
 
-	# 2. Le manifest.ini de dentro do ZIP
 	manifest_data: dict[str, str] = {}
 	try:
 		with zipfile.ZipFile(nvda_addon_path, "r") as zf:
-			# O manifest.ini esta sempre na raiz do ZIP
 			manifest_content = zf.read("manifest.ini").decode("utf-8", errors="replace")
 			for line in manifest_content.splitlines():
 				if "=" in line and not line.strip().startswith("#"):
 					key, _, value = line.partition("=")
-					manifest_data[key.strip()] = value.strip()
+					manifest_data[key.strip()] = _manifest_value(value)
 	except KeyError:
 		raise AddonBuilderError(
 			"[ERROR] generate_store_submission: manifest.ini not found in the .nvda-addon"
@@ -2993,13 +3010,12 @@ def generate_store_submission(
 			f"[ERROR] generate_store_submission: failed to read manifest.ini: {exc}"
 		)
 
-	# 3. Extrai e valida campos obrigatorios do manifest
 	addon_name    = manifest_data.get("name", "")
 	addon_summary = manifest_data.get("summary", addon_name)
 	addon_desc    = manifest_data.get("description", addon_summary)
 	addon_version = manifest_data.get("version", "0.0.0")
 	addon_author  = manifest_data.get("author", "")
-	addon_url     = manifest_data.get("url", source_url)
+	manifest_url  = manifest_data.get("url", "")
 	min_nvda      = manifest_data.get("minimumNVDAVersion", PROJECT_MIN_NVDA)
 	last_tested   = manifest_data.get("lastTestedNVDAVersion", PROJECT_LAST_TESTED_NVDA)
 
@@ -3009,7 +3025,7 @@ def generate_store_submission(
 		)
 
 	def _parse_version(ver_str: str) -> dict:
-		"""Converte '2026.1' em {major:2025, minor:3, patch:3}."""
+		"""Converte '1.2.3' em {major:1, minor:2, patch:3}; parte ausente vira 0."""
 		parts = str(ver_str).replace("-", ".").split(".")
 		try:
 			major = int(parts[0]) if len(parts) > 0 else 0
@@ -3019,37 +3035,65 @@ def generate_store_submission(
 			major, minor, patch = 0, 0, 0
 		return {"major": major, "minor": minor, "patch": patch}
 
-	version_obj   = _parse_version(addon_version)
-	min_nvda_obj  = _parse_version(min_nvda)
-	last_nvda_obj = _parse_version(last_tested)
+	# Regras de validacao oficiais (submissionGuide.md), conferidas aqui antes de enviar.
+	problems: list[str] = []
+	if not _STORE_NAME_RE.match(addon_name):
+		problems.append(
+			f"manifest name {addon_name!r} must have only letters, numbers, underscores and hyphens"
+		)
+	if not _STORE_ADDON_VERSION_RE.match(addon_version):
+		problems.append(f"manifest version {addon_version!r} must be major.minor or major.minor.patch")
+	for field, value in (("minimumNVDAVersion", min_nvda), ("lastTestedNVDAVersion", last_tested)):
+		if not _NVDA_API_VERSION_RE.match(value):
+			problems.append(f"manifest {field} {value!r} is not an NVDA API version (YYYY.N or YYYY.N.P)")
+	if not addon_author.split("<")[0].strip():
+		problems.append("manifest author is empty: the form needs a Publisher")
+	for label, value in (("manifest url", manifest_url), ("source URL", source_url), ("download URL", download_url)):
+		if value and not value.startswith("https://"):
+			problems.append(f"{label} must start with https://")
+	if not download_url:
+		problems.append("download URL missing: host the .nvda-addon (for example in a GitHub release) and pass its direct link")
+	elif not download_url.endswith(".nvda-addon"):
+		problems.append("download URL must end with .nvda-addon")
+	if not (source_url or manifest_url):
+		problems.append("source URL missing: the form requires a link to review the source code")
 
-	# addonId: camelCase sem espacos (convencao do store)
-	addon_id = re.sub(r"[^a-zA-Z0-9]", "", addon_name)
-	if not addon_id:
-		addon_id = "meuAddon"
+	# O addonId e o campo name do manifest, sem transformacao (jsonMetadata.md).
+	addon_id = addon_name
+	publisher = addon_author.split("<")[0].strip()
+	final_source = source_url or manifest_url
+	license_url = _GPL2_URL if license_name == "GPL v2" else ""
 
-	# publisher: extrai nome antes do <email> se presente
-	publisher = addon_author.split("<")[0].strip() or addon_author
+	form_fields = {
+		"download-url": download_url,
+		"source-url":   final_source,
+		"publisher":    publisher,
+		"channel":      channel,
+		"license-name": license_name,
+		"license-url":  license_url,
+	}
+	form_url = _STORE_FORM_URL + "?" + urllib.parse.urlencode(
+		{"template": "registerAddon.yml", **{k: v for k, v in form_fields.items() if v}}
+	)
 
-	# 4. Monta metadados conforme esquema oficial addon-datastore
 	metadata = {
 		"addonId":             addon_id,
 		"channel":             channel,
-		"addonVersionNumber":  version_obj,
+		"addonVersionNumber":  _parse_version(addon_version),
+		"addonVersionName":    addon_version,
 		"displayName":         addon_summary,
 		"publisher":           publisher,
 		"description":         addon_desc,
-		"homepage":            addon_url or source_url,
-		"minNVDAVersion":      min_nvda_obj,
-		"lastTestedVersion":   last_nvda_obj,
+		"homepage":            manifest_url,
+		"minNVDAVersion":      _parse_version(min_nvda),
+		"lastTestedVersion":   _parse_version(last_tested),
 		"URL":                 download_url,
 		"sha256":              sha256,
-		"sourceURL":           source_url or addon_url or "",
+		"sourceURL":           final_source,
 		"license":             license_name,
-		"licenseURL":          "",
+		"licenseURL":          license_url,
 	}
 
-	# 5. Salva JSON ao lado do .nvda-addon
 	json_path = nvda_addon_path.replace(".nvda-addon", "_store_submission.json")
 	try:
 		with open(json_path, "w", encoding="utf-8") as json_fh:
@@ -3061,11 +3105,23 @@ def generate_store_submission(
 		)
 
 	log_decision(_logger, "store_submission_gerado",
-				 f"addon={addon_id} version={addon_version} sha256={sha256[:16]}")
+				 f"addon={addon_id} version={addon_version} sha256={sha256[:16]} problems={len(problems)}")
 
 	return {
 		"json_path": json_path,
 		"sha256":    sha256,
+		"ready":     not problems,
+		"problems":  problems,
+		"issue_form": form_fields,
+		"form_url":  form_url,
+		"guide_url": _STORE_GUIDE_URL,
+		"next_steps": [
+			"Host the .nvda-addon at a permanent https direct-download link (a GitHub release is recommended) and pass it as download_url.",
+			"Open form_url, check the pre-filled fields and submit the Add-on registration issue yourself: the server never sends it.",
+			"First submission of an add-on needs manual approval (up to 2 weeks); later versions do not.",
+			"Confirm minimumNVDAVersion and lastTestedNVDAVersion are listed in nvdaAPIVersions.json (nvaccess/addon-datastore-transform): this tool checks only the format.",
+			"If lastTestedNVDAVersion is a beta or alpha NVDA release, the channel must be beta or dev.",
+		],
 		"missing_fields": [k for k in ("homepage", "URL", "sourceURL", "licenseURL") if not metadata[k]],
 		"metadata":  metadata,
 	}
