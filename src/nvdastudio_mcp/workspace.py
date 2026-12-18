@@ -38,8 +38,7 @@ class Workspace:
             raise WorkspaceError(f"path outside the allowed folder: {candidate}")
         return resolved
 
-    def addon_dir(self, addon: str, *, must_exist: bool = True) -> Path:
-        """Folder of an add-on, given its name (a single folder directly at the root)."""
+    def _validate_addon_name(self, addon: str) -> str:
         name = addon.strip()
         if (
             not name
@@ -50,12 +49,25 @@ class Workspace:
             raise WorkspaceError(
                 "invalid add-on name: use only the folder name, without a path"
             )
+        return name
+
+    def addon_dir(self, addon: str, *, must_exist: bool = True) -> Path:
+        """Folder of an add-on, given its name (a single folder directly at the root)."""
+        name = self._validate_addon_name(addon)
         path = self._inside(self.root / name, self.root)
         if path == self.root:
             raise WorkspaceError("invalid add-on name")
         if must_exist and not path.is_dir():
             raise WorkspaceError(f"add-on not found in the workspace folder: {name}")
         return path
+
+    def workflow_dir(self, addon: str) -> Path:
+        """Confined workflow state folder (.nvdastudio/<addon>) for design, plan, ledger, and snapshots."""
+        name = self._validate_addon_name(addon)
+        if name.startswith("."):
+            raise WorkspaceError("invalid add-on name: cannot start with '.'")
+        workflow_root = self._inside(self.root / ".nvdastudio", self.root)
+        return self._inside(workflow_root / name, workflow_root)
 
     def file_in_addon(self, addon: str, relative: str) -> Path:
         """File inside an add-on; `relative` never escapes the add-on folder."""

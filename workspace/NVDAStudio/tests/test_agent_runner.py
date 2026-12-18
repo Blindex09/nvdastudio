@@ -8,6 +8,7 @@ import sys
 import types
 from typing import Any
 import unittest
+from unittest.mock import patch
 
 _PKG_DIR = Path(__file__).resolve().parents[1] / "globalPlugins" / "NVDAStudio"
 
@@ -50,6 +51,14 @@ class TestAgentRunner(unittest.TestCase):
 		self.assertIn("TDD", prompt)
 		self.assertIn("addon_validate", prompt)
 		self.assertIn("addon_test", prompt)
+		self.assertIn("workflow_guide", prompt)
+		self.assertIn("workflow_write", prompt)
+		self.assertIn("workflow_snapshot", prompt)
+		self.assertIn("workflow_diff", prompt)
+		self.assertIn("<HARD-GATE>", prompt)
+		self.assertIn("Review Focus", prompt)
+		self.assertIn("Ruling", prompt)
+		self.assertIn("i18n_status", prompt)
 		self.assertEqual(agent_runner.DEFAULT_TURN_TIMEOUT_SECONDS, 1200)
 
 	def test_build_claude_command_strict_mcp_and_resume(self) -> None:
@@ -112,6 +121,89 @@ class TestAgentRunner(unittest.TestCase):
 			agent_runner.SUBAGENT_REVIEW_ADDENDUM,
 			claude_on[claude_on.index("--append-system-prompt") + 1],
 		)
+		self.assertIn("Declined to judge", agent_runner.SUBAGENT_REVIEW_ADDENDUM)
+		self.assertIn("workflow_diff", agent_runner.SUBAGENT_REVIEW_ADDENDUM)
+
+	def test_run_turn_preserves_tier_for_open_followup_in_active_session_and_resets_on_new_session(self) -> None:
+		runner = agent_runner.AgentRunner()
+		recorded_cmds: list[list[str]] = []
+
+		class _FakeProc:
+			def __init__(self, session_id: str) -> None:
+				self.returncode = 0
+				self._session_id = session_id
+
+			def poll(self) -> int:
+				return 0
+
+			def communicate(self, timeout: int = 0) -> tuple[str, str]:
+				return (
+					f'{{"type":"result","is_error":false,"result":"ok","session_id":"{self._session_id}"}}',
+					"",
+				)
+
+		def _fake_popen(cmd: list[str], **kwargs: Any) -> _FakeProc:
+			recorded_cmds.append(list(cmd))
+			return _FakeProc("sess-xyz")
+
+		with (
+			patch.object(
+				agent_runner.cli_manager,
+				"ensure_mcp_runtime",
+				return_value=agent_runner.cli_manager.ActionResult(True, "ok"),
+			),
+			patch.object(
+				agent_runner.cli_manager,
+				"write_claude_mcp_config",
+				return_value=r"C:\temp\mcp.json",
+			),
+			patch.object(agent_runner.subprocess, "Popen", side_effect=_fake_popen),
+		):
+			# 1. Standard coding turn -> sonnet
+			res1 = runner.run_turn(
+				"claude.exe",
+				"crie um complemento simples de relógio",
+				session_id=None,
+			)
+			self.assertTrue(res1.ok)
+			self.assertEqual(recorded_cmds[0][recorded_cmds[0].index("--model") + 1], "sonnet")
+
+			# 2. Short open-question approval in the SAME session (is_question_answer=False) must NOT drop to haiku
+			res2 = runner.run_turn(
+				"claude.exe",
+				"sim, pode seguir",
+				session_id="sess-xyz",
+				is_question_answer=False,
+			)
+			self.assertTrue(res2.ok)
+			self.assertEqual(recorded_cmds[1][recorded_cmds[1].index("--model") + 1], "sonnet")
+
+			# 3. Complex turn upgrades to opus and stays opus on short follow-up
+			res3 = runner.run_turn(
+				"claude.exe",
+				"investigue a fundo o travamento com UIA e threads",
+				session_id="sess-xyz",
+			)
+			self.assertTrue(res3.ok)
+			self.assertEqual(recorded_cmds[2][recorded_cmds[2].index("--model") + 1], "opus")
+
+			res4 = runner.run_turn(
+				"claude.exe",
+				"sim, pode aplicar",
+				session_id="sess-xyz",
+				is_question_answer=False,
+			)
+			self.assertTrue(res4.ok)
+			self.assertEqual(recorded_cmds[3][recorded_cmds[3].index("--model") + 1], "opus")
+
+			# 4. Brand-new session resets tier so a light prompt uses haiku
+			res5 = runner.run_turn(
+				"claude.exe",
+				"quais addons existem?",
+				session_id=None,
+			)
+			self.assertTrue(res5.ok)
+			self.assertEqual(recorded_cmds[4][recorded_cmds[4].index("--model") + 1], "haiku")
 
 	def test_parse_claude_json_output(self) -> None:
 		res = agent_runner.parse_claude_json_output(

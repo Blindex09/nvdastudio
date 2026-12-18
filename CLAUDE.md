@@ -29,6 +29,7 @@ harness (conhecimento do NVDA, confinamento de arquivos, validação, teste, emp
 
 - `src/nvdastudio_mcp/server.py`: ferramentas, recursos e roteiros MCP (`build_server`).
 - `workspace.py`: pasta de trabalho (`NVDASTUDIO_WORKSPACE`) e confinamento.
+- `workflow.py`: roteiros por fase (`workflow_guide`), artefatos (`design`, `plan`, `ledger`, `review`), snapshots e diffs em `.nvdastudio/<addon>/`.
 - `scaffold.py`: esqueleto de addon. `guide.py` + `nvda_context.py` + `rule_registry.py`: conhecimento e regras do NVDA.
 - `addon_builder.py`: validação (`validate_addon_structure`), gravação, dependências, pacote, loja. `ast_validator.py`: regras por AST.
 - `i18n.py`: tradução de addons (extrai `_()` para `locale/<idioma>/LC_MESSAGES/nvda.po`, aplica traduções com checagem de placeholders, compila o `.mo`, aponta literais fora do gettext). Só fatos e arquivos: o texto traduzido vem do Claude. Ferramentas `i18n_*` em `server.py`.

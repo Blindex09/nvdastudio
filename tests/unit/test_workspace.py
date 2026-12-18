@@ -71,3 +71,17 @@ def test_pacote_fora_da_pasta_e_recusado(ws, tmp_path):
     fora.write_bytes(b"PK")
     with pytest.raises(WorkspaceError):
         ws.package_path(str(fora))
+
+
+def test_workflow_dir_resolve_sem_exigir_addon_existente(ws):
+    path = ws.workflow_dir("MeuNovoAddon")
+    expected_root = (ws.root / ".nvdastudio").resolve()
+    assert path == (expected_root / "MeuNovoAddon").resolve()
+    assert expected_root in path.parents
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("bad", ["", " ", ".", "..", ".oculto", "a/b", "a\\b", "C:\\x", "../fora", "x" * 65])
+def test_workflow_dir_recusa_nomes_invalidos_e_ponto_inicial(ws, bad):
+    with pytest.raises(WorkspaceError):
+        ws.workflow_dir(bad)

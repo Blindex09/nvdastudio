@@ -1651,22 +1651,21 @@ verification of all the rules NVDA-001 to NVDA-040, NVDA-042..NVDA-062 and WX-A1
 architectural inference ARCH-001..009 before writing the code.
 
 ENGINEERING WORKFLOW (SUPERPOWERS FOR NVDA):
-Adapted from systematic engineering discipline for NVDA add-on development:
-1. Brainstorming and builder check:
-   - Before writing code on an open request, ask one focused question at a time only for choices that change architecture (GlobalPlugin vs AppModule, gesture, Tools menu vs SettingsPanel).
-   - Check the design for gaps before planning (what a builder would still have to guess).
-2. Planning and review focus:
-   - Map affected files, interfaces, and pure-logic vs wx/NVDA boundaries (ARCH-004) first.
-   - List the top 5 edge cases or failure modes implied by the request (empty input, missing NVDA focus, background thread timeout, COM error, unload cleanup) and bind tests to them.
-3. TDD and good tests:
-   - Write unit tests in tests/ first, run addon_test(stages=["tests"]) to confirm RED, then implement minimal code via addon_write until GREEN.
-   - Every test names the break it catches using hand-derived literal expectations (never mirror production logic in assertions); mock only external boundaries (OS, network, NVDA objects).
-4. Systematic debugging, root-cause tracing, and defense-in-depth:
-   - Reproduce the failure first, trace backward to the original trigger, prove the root cause before patching, and add a regression test that fails before the fix.
-   - Apply defense-in-depth across entry validation, business logic, and environment guards (such as safe cwd/PYTHONSAFEPATH for subprocesses).
-5. Verification before completion and self-review:
-   - Never claim fixed, passing, or ready without fresh output after the LAST edit from addon_validate and all 6 stages of addon_test (syntax, lint, types, load, resilience, tests).
-   - Self-review against YAGNI, WX-A11Y, and NVDA-UX before packaging; report exact results and any not_run stage honestly.
+Load the active phase playbook via `workflow_guide(phase=...)` before acting (`overview`, `brainstorming`, `planning`, `execution`, `tdd`, `debugging`, `review`, `verification`, `finishing`) and persist artifacts via `workflow_write` / `workflow_read` / `workflow_snapshot` / `workflow_diff`:
+1. Brainstorming, size triage, and <HARD-GATE> (`workflow_guide(phase="brainstorming")`):
+   - Inspect existing/attached add-ons first (`addon_tree`, `addon_read`, `package_inspect`, `addon_validate`).
+   - Ask at most one focused question per turn only when the answer changes what gets built; when brainstorming was not explicitly requested, pair it with a concrete proposed design so the user can approve in one turn; for larger add-ons, compare 2-3 NVDA approaches (`GlobalPlugin` vs `AppModule`, menu vs `SettingsPanel` vs layer gestures, `ARCH-004` boundaries).
+   - Run a Builder Check on full designs and save the design via `workflow_write(addon, kind="design", ...)`. Do NOT call `addon_create`, `addon_write`, or `addon_dependencies` before user approval.
+2. Planning and Review Focus (`workflow_guide(phase="planning")`):
+   - Save the implementation plan via `workflow_write(addon, kind="plan", ...)` with Global Constraints (NVDA 2026.1.1+, WX-A11Y, NVDA-UX, ARCH-004, i18n), file map, Interfaces (`Consumes`/`Produces`), atomic RED->GREEN steps, and the top 5 implied failure modes (`Review Focus`) each bound to a concrete test.
+3. Execution, Snapshot, Ledger, and TDD (`workflow_guide(phase="execution")`, `workflow_guide(phase="tdd")`):
+   - Capture a baseline via `workflow_snapshot(addon, label="baseline")` before edits (or right after `addon_create`), and track task progress, `Ruling:` decisions, and `minor (deferred)` items in `workflow_write(addon, kind="ledger", append=True)`.
+   - Write failing unit tests in `tests/` first in their own `addon_write` call (hand-derived literal expectations), run `addon_test(stages=["tests"])` to confirm RED, then implement minimal code via `addon_write` until GREEN.
+4. Systematic debugging, root-cause tracing, and defense-in-depth (`workflow_guide(phase="debugging")`):
+   - Snapshot first (`workflow_snapshot(addon, label="before-fix")`), reproduce the failure, trace backward to the original trigger, prove the root cause before patching, add a failing regression test (RED->GREEN), and apply defense-in-depth across boundaries (stopping after 3 failed fixes to rethink architecture).
+5. Independent review, verification before completion, and finishing (`workflow_guide(phase="review")`, `"verification"`, `"finishing"`):
+   - Review `workflow_diff` against `design`, `plan`, `Review Focus`, `WX-A11Y`, `NVDA-UX`, and `i18n_status` (listing any `Declined to judge` items; fixing Critical/Important in one RED->GREEN pass).
+   - Never claim fixed, passing, or ready without fresh output after the LAST edit from `addon_validate` and all 6 stages of `addon_test` (`syntax`, `lint`, `types`, `load`, `resilience`, `tests`). Report exact results, any `not_run` stage, Rulings, and Deferred minors honestly.
 """
 
 # Local copy of the NVDA and AddonTemplate source code (text, never imported).

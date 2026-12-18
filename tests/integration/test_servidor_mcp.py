@@ -17,7 +17,9 @@ from nvdastudio_mcp.server import build_server
 from nvdastudio_mcp.workspace import Workspace
 
 EXPECTED_TOOLS = {
-    "nvda_guide", "nvda_rules", "nvda_source", "addon_list", "addon_create", "addon_tree",
+    "nvda_guide", "nvda_rules", "nvda_source",
+    "workflow_guide", "workflow_read", "workflow_write", "workflow_snapshot", "workflow_diff",
+    "addon_list", "addon_create", "addon_tree",
     "addon_read", "addon_write", "addon_delete", "addon_validate", "addon_fix_structure",
     "addon_test", "addon_dependencies", "addon_package", "package_inspect",
     "package_open_in_nvda", "store_submission",
@@ -352,3 +354,58 @@ def test_fluxo_de_traducao_pelas_ferramentas(ws):
     assert "_error" in escaped
     manifest = (ws.root / "Trad" / "locale" / "pt_BR" / "manifest.ini").read_text(encoding="utf-8")
     assert 'description = "Descrição com quebra"' in manifest
+
+
+def test_fluxo_workflow_superpowers_completo(ws):
+    async def scenario(client):
+        phases = await _call(client, "workflow_guide")
+        brainstorm = await _call(client, "workflow_guide", phase="brainstorming")
+        saved_design = await _call(
+            client, "workflow_write", addon="Fluxo", kind="design",
+            content="# Design\nGoal: announce clock.\n",
+        )
+        saved_plan = await _call(
+            client, "workflow_write", addon="Fluxo", kind="plan",
+            content="# Plan\nReview Focus: empty format.\n",
+        )
+        status_pre = await _call(client, "workflow_read", addon="Fluxo")
+        await _call(client, "addon_create", name="Fluxo", summary="Anuncia hora")
+        snap = await _call(client, "workflow_snapshot", addon="Fluxo", label="baseline")
+        await _call(
+            client, "addon_write", addon="Fluxo",
+            files=[{"path": "tests/test_clock.py", "content": "assert True\n"}],
+        )
+        diff = await _call(client, "workflow_diff", addon="Fluxo", snapshot_id=snap["snapshot_id"])
+        await _call(
+            client, "workflow_write", addon="Fluxo", kind="ledger",
+            content="Task 1: complete", append=True,
+        )
+        design_read = await _call(client, "workflow_read", addon="Fluxo", kind="design")
+        bad_snap = await _call(client, "workflow_diff", addon="Fluxo", snapshot_id="../fora")
+        res_index = await client.read_resource("nvdastudio://workflow")
+        res_phase = await client.read_resource("nvdastudio://workflow/tdd")
+        packed = await _call(client, "addon_package", addon="Fluxo")
+        return (
+            phases, brainstorm, saved_design, saved_plan, status_pre, snap,
+            diff, design_read, bad_snap, res_index, res_phase, packed,
+        )
+
+    (
+        phases, brainstorm, saved_design, saved_plan, status_pre, snap,
+        diff, design_read, bad_snap, res_index, res_phase, packed,
+    ) = _run(ws, scenario)
+
+    assert len(phases["phases"]) == 9
+    assert "<HARD-GATE>" in brainstorm["phases"][0]["text"]
+    assert saved_design["kind"] == "design" and saved_plan["kind"] == "plan"
+    assert status_pre["addon_exists"] is False
+    assert status_pre["artifacts"]["design"]["exists"] is True
+    assert diff["base"] == snap["snapshot_id"]
+    assert "tests/test_clock.py" in diff["added"]
+    assert "UNTRUSTED DATA" in diff["diff"]
+    assert "UNTRUSTED DATA" in design_read["content"]
+    assert "_error" in bad_snap
+    assert "brainstorming" in res_index.contents[0].text
+    assert "NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST" in res_phase.contents[0].text
+    with zipfile.ZipFile(ws.root / packed["package"]) as archive:
+        assert not any(".nvdastudio" in name for name in archive.namelist())

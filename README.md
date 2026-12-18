@@ -29,10 +29,12 @@ Claude Desktop (`claude_desktop_config.json`):
 ## Ferramentas
 
 - Conhecimento: `nvda_guide`, `nvda_rules`, `nvda_source`.
+- Fluxo de engenharia: `workflow_guide`, `workflow_read`, `workflow_write`, `workflow_snapshot`, `workflow_diff`.
 - Addons: `addon_list`, `addon_create`, `addon_tree`, `addon_read`, `addon_write`, `addon_delete`.
+- Tradução: `i18n_status`, `i18n_literals`, `i18n_extract`, `i18n_pending`, `i18n_apply`.
 - Verificação: `addon_validate`, `addon_fix_structure`, `addon_test` (sintaxe, lint, tipos, carregamento, resiliência, testes).
 - Pacote: `addon_dependencies`, `addon_package`, `package_inspect`, `package_open_in_nvda`, `store_submission`.
-- Roteiros: `create_addon`, `fix_addon`, `review_accessibility`. Recursos: `nvdastudio://guide` e `nvdastudio://guide/{topico}`.
+- Roteiros: `create_addon`, `fix_addon`, `review_accessibility`. Recursos: `nvdastudio://guide`, `nvdastudio://guide/{topico}`, `nvdastudio://workflow` e `nvdastudio://workflow/{fase}`.
 
 Baseline dos addons novos: NVDA 2026.1.1+, testado em 2026.2.0.
 
